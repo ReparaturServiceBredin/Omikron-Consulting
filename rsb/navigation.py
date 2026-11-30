@@ -88,7 +88,7 @@ ZUORDNUNG = [
     ("musterrechnung", "einstellungen"), ("textbaustein", "einstellungen"), ("protokoll", "einstellungen"),
     ("pruefung", "einstellungen"), ("datenschutz", "einstellungen"), ("verfahrensdoku", "einstellungen"),
     ("versionen", "einstellungen"), ("passwort", "einstellungen"), ("testmail", "einstellungen"),
-    ("update", "einstellungen"), ("benutzer", "einstellungen"),
+    ("update", "einstellungen"), ("benutzer", "einstellungen"), ("server_", "einstellungen"),
 ]
 
 # Einstellungen: Unternavigation (Schlüssel = Bereich, sonst Endpoint für eigene Seiten)
@@ -101,7 +101,8 @@ EINSTELLUNGS_GRUPPEN = [
     ("Kommunikation", [("email", "E-Mail (Versand und IMAP)", "mail"), ("anfragen", "Anfragen", "inbox"),
                        ("benachrichtigung", "Benachrichtigungen", "bell")]),
     ("Einkauf & Buchhaltung", [("einkauf", "Einkauf", "truck"), ("datev", "DATEV", "file-output")]),
-    ("System", [("datenschutz", "Datenschutz", "shield"), ("backup", "Backup", "hard-drive"),
+    ("System", [("server", "Server-Verbindung", "refresh-cw"), ("datenschutz", "Datenschutz", "shield"),
+                ("backup", "Backup", "hard-drive"),
                 ("sicherheit", "Anmeldung & Benutzer", "lock"), ("programm", "Programm & Updates", "refresh-cw")]),
 ]
 # Weitere Verwaltungsseiten (früher eigene Menüpunkte) – in der Einstellungs-Navigation verlinkt

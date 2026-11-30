@@ -227,7 +227,7 @@ jobs:
           V="${{ needs.windows-exe.outputs.version }}"
           N="${{ needs.windows-exe.outputs.name }}"
           python bauen/release_notes.py "$V"
-          dateien=("dist/$N.exe" "dist/$N.exe.sha256" "dist/$N-SharePoint.zip")
+          dateien=("dist/$N.exe" "dist/$N.exe.sha256" "dist/$N-SharePoint.zip" "verteilung/server/Server-Verbindung.pdf")
           if [ -f "dist/$N-macOS.zip" ]; then
             dateien+=("dist/$N-macOS.zip" "dist/$N-macOS.zip.sha256" "dist/Installation Mac.pdf")
           else

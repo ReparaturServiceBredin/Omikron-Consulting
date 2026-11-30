@@ -1951,7 +1951,7 @@ def einstellungen(bereich=None):
 
 
 def _bereich_gueltig(bereich):
-    return bereich if bereich in EINSTELLUNGS_BEREICHE or bereich == "sicherheit" else "firma"
+    return bereich if bereich in EINSTELLUNGS_BEREICHE or bereich in ("sicherheit", "server") else "firma"
 
 
 def _einstellungs_werte(bereich):
@@ -1959,6 +1959,9 @@ def _einstellungs_werte(bereich):
     if bereich == "sicherheit":
         from . import benutzer as bn
         extra = dict(benutzer_liste=bn.alle(dbm.get_db()), rollen=bn.ROLLEN)
+    if bereich == "server":
+        from . import fernzugriff
+        extra = dict(server_url=fernzugriff.laden(daten_dir()))
     if bereich == "backup":
         from . import wiederherstellung as wh
         extra = dict(wh_quellen=wh.quellen(daten_dir(), None if request.args.get("suche") else []),
@@ -2167,6 +2170,56 @@ def backup_herunterladen(name):
     if not pfad.is_file() or not pfad.name.startswith("backup_"):
         abort(404)
     return send_file(pfad, as_attachment=True)
+
+
+# ====================================================================== Verbindung mit einem zentralen Server
+
+@bp.route("/einstellungen/server/verbinden", methods=["POST"])
+def server_verbinden():
+    """Server-Adresse prüfen und speichern – danach öffnet die App beim Start den Server statt der lokalen Daten."""
+    from . import fernzugriff
+    if current_app.config.get("SERVER_MODUS"):
+        abort(404)
+    try:
+        version = fernzugriff.testen(_f("server_url"))
+        url = fernzugriff.speichern(daten_dir(), _f("server_url"), version)
+    except fernzugriff.VerbindungsFehler as e:
+        raise EingabeFehler(str(e))
+    con = dbm.get_db()
+    with dbm.Transaktion(con):
+        dbm.protokollieren("server_verbunden", "system", None, {"url": url, "server_version": version}, con=con)
+    flash(f"Verbunden mit {url} (Version {version}). Ab jetzt öffnet die App beim Start den Server.", "ok")
+    return redirect(url_for("main.einstellungen", bereich="server"))
+
+
+@bp.route("/einstellungen/server/testen", methods=["POST"])
+def server_testen():
+    from . import fernzugriff
+    try:
+        return jsonify({"ok": True, "version": fernzugriff.testen(request.form.get("server_url", ""))})
+    except fernzugriff.VerbindungsFehler as e:
+        return jsonify({"ok": False, "fehler": str(e)})
+
+
+@bp.route("/einstellungen/server/trennen", methods=["POST"])
+def server_trennen():
+    from . import fernzugriff
+    fernzugriff.trennen(daten_dir())
+    con = dbm.get_db()
+    with dbm.Transaktion(con):
+        dbm.protokollieren("server_getrennt", "system", con=con)
+    flash("Verbindung getrennt. Die App arbeitet wieder mit den Daten auf diesem Gerät.", "ok")
+    return redirect(url_for("main.einstellungen", bereich="server"))
+
+
+@bp.route("/einstellungen/server/sicherung")
+def server_sicherung():
+    """Umzug: aktuelle Sicherung erstellen und herunterladen (wird auf dem Server unter Backup hochgeladen)."""
+    con = dbm.get_db()
+    ziel, _ = backup_erstellen(daten_dir(), current_app.config["DB_PFAD"], dbm.einstellungen(con))
+    with dbm.Transaktion(con):
+        dbm.protokollieren("backup_fuer_umzug", "system", None, {"datei": ziel.name}, con=con)
+    return send_file(ziel, as_attachment=True, download_name=f"Umzug-{ziel.name}")
 
 
 # ====================================================================== Textbausteine

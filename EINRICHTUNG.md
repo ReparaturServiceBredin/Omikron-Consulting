@@ -38,6 +38,37 @@ Daten dauerhaft und lässt sich genauso in SharePoint einbetten.
 
 ---
 
+## Günstige Alternative: eigener kleiner Server (VPS) – empfohlen für 1–3 Personen
+
+Statt Azure reicht ein kleiner Linux-Server, z. B. **IONOS VPS S+** (ca. 5 € im Monat, Ubuntu 24.04,
+Rechenzentrum Deutschland). Alle Geräte – Windows, Mac, Browser – arbeiten dann mit denselben Daten.
+
+1. VPS mit **Ubuntu 24.04** buchen. Im IONOS-Kundenkonto den **Auftragsverarbeitungsvertrag (AVV)** abschließen.
+2. Optional: Für eine schöne Adresse (z. B. `buchhaltung.omikronconsulting.de`) beim Domain-Anbieter einen
+   **A-Eintrag** auf die IP des Servers anlegen. Ohne eigene Adresse nimmt das Skript eine kostenlose
+   (`<IP>.sslip.io`).
+3. Per SSH anmelden (`ssh root@<IP>`, Passwort aus der IONOS-E-Mail) und ausführen:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/ReparaturServiceBredin/Omikron-Consulting/claude/nice-noether-j6v2s5/verteilung/server/server-einrichten.sh -o server-einrichten.sh
+   bash server-einrichten.sh
+   ```
+
+   Das Skript richtet System-Updates, Firewall, Docker, das Programm, HTTPS und **tägliche Programm-Updates**
+   ein (vorher Sicherung, bei Fehlern zurück zur alten Version) und zeigt am Ende **Link** und **Erstpasswort**.
+4. Beim Kunden: App öffnen → *Einstellungen → Server-Verbindung* → Link einfügen → **Verbinden**.
+   Bisherige Daten einmalig übertragen (Anleitung „Server-Verbindung.pdf“).
+
+**Ab dann:** Neue Versionen (Versionsnummer erhöhen, pushen) holt sich der Server nachts selbst. Die Windows-EXE
+aktualisiert sich ebenfalls selbst; die Mac-App einmal von Hand (sie zeigt einen Hinweis).
+
+**Datenschutz:** Du verwaltest den Server mit den Daten des Kunden – dafür braucht es zusätzlich einen
+**AVV zwischen dir und dem Kunden**.
+
+**Sicherungen:** täglich auf dem Server (`/opt/buchhaltung/daten/backups`) und vor jedem Update
+(`/opt/buchhaltung-sicherungen`). Zusätzlich regelmäßig eine Sicherung herunterladen (*Einstellungen → Backup*),
+damit nicht alles an einem Server hängt.
+
 ## Schnellweg: Einrichtungsskript (ersetzt die Schritte 2–4)
 
 Statt alles von Hand zu klicken, richtet ein Skript Web-App, Einstellungen, Microsoft-Anmeldung und die

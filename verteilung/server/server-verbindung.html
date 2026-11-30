@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Omikron Buchhaltung – Mit dem Server verbinden</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  :root { --orange: #EE7023; --text: #1d1d1f; --grau: #5d6670; --rand: #e3e6ea; --hell: #fdf3ec; }
+  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; color: var(--text); font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--orange);
+    padding-bottom: 10px; margin-bottom: 14px; }
+  header img { height: 44px; }
+  header .titel { text-align: right; }
+  h1 { font-size: 18pt; margin: 0; }
+  .unter { color: var(--grau); margin: 2px 0 0; }
+  h2 { font-size: 12.5pt; margin: 18px 0 6px; color: var(--orange); }
+  ol, ul { padding-left: 20px; margin: 6px 0; }
+  li { margin: 5px 0; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9.5pt; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
+  .link { font-family: Menlo, Consolas, monospace; font-size: 11pt; border: 2px dashed var(--orange); border-radius: 8px;
+    padding: 10px 12px; margin: 6px 0 4px; min-height: 18px; }
+  .kasten { background: var(--hell); border-left: 4px solid var(--orange); padding: 9px 12px; margin: 12px 0; border-radius: 0 6px 6px 0; }
+  .kasten.grau { background: #f4f6f8; border-color: #9aa3ad; }
+</style></head>
+<body>
+<header>
+  <img src="logo.png" alt="Omikron Consulting">
+  <div class="titel"><h1>Mit dem Server verbinden</h1><p class="unter">Omikron Buchhaltung · gleiche Daten auf Mac, Windows und im Browser</p></div>
+</header>
+
+<p>Ihre Buchhaltung liegt jetzt zentral auf einem Server. So sehen Sie auf jedem Gerät immer denselben Stand.</p>
+
+<p><b>Ihr Link:</b></p>
+<div class="link">https://</div>
+<p class="unter">(tragen wir für Sie ein bzw. erhalten Sie per E-Mail – zusammen mit Ihrem Passwort)</p>
+
+<h2>1. App verbinden (einmal je Gerät)</h2>
+<ol>
+  <li>Die Buchhaltung wie gewohnt öffnen (ab Version 1.3.0 – Mac: vorher die neue Version installieren).</li>
+  <li><b>Einstellungen</b> → links unter „System“ <b>Server-Verbindung</b>.</li>
+  <li>Den Link einfügen → <b>Verbindung testen</b> → <b>Verbinden</b>.</li>
+  <li>Ab dem nächsten Start öffnet die App automatisch den Server. Anmelden: Benutzername leer lassen, Passwort eingeben.</li>
+</ol>
+<div class="kasten grau"><b>Ohne App geht es auch:</b> Den Link in Safari, Edge oder Chrome öffnen und als Lesezeichen
+  speichern – z. B. auf einem Windows-PC, auf dem sich das Programm nicht installieren lässt.</div>
+
+<h2>2. Bisherige Daten übertragen (nur einmal, nur von einem Gerät)</h2>
+<p>Nehmen Sie das Gerät, auf dem Sie zuletzt gearbeitet haben – dessen Stand kommt auf den Server.</p>
+<ol>
+  <li>Auf diesem Gerät: <b>Einstellungen → Server-Verbindung → „Sicherung dieses Geräts herunterladen“</b>.
+      Die ZIP-Datei landet im Ordner „Downloads“.</li>
+  <li>Auf dem Server (Link öffnen, anmelden): <b>Einstellungen → Backup → „Sicherung hochladen“</b> → die ZIP-Datei wählen.</li>
+  <li>In der Liste darüber erscheint die Sicherung mit Anzahl der Kunden und Rechnungen → <b>„Wiederherstellen“</b>.
+      Nach etwa einer Minute ist alles auf dem Server.</li>
+</ol>
+<div class="kasten">Haben Sie auf <b>zwei</b> Geräten unterschiedliche Daten eingegeben, kann nur ein Stand übernommen
+  werden. Einträge vom anderen Gerät bitte danach auf dem Server nachtragen – im Zweifel melden Sie sich bei uns.</div>
+
+<h2>Gut zu wissen</h2>
+<ul>
+  <li>Die Daten auf Ihrem Gerät bleiben als <b>Archiv</b> erhalten (Programmsymbol → „Lokales Archiv öffnen“).
+      Neue Eingaben bitte nur noch auf dem Server machen – ein gelber Hinweis zeigt an, wenn Sie im Archiv sind.</li>
+  <li>Für den Server brauchen Sie eine <b>Internetverbindung</b>.</li>
+  <li>Der Server sichert täglich und vor jedem Update. Updates spielen wir ein – Sie müssen nichts tun.</li>
+  <li>Verbindung wieder lösen: <b>Einstellungen → Server-Verbindung → „Verbindung trennen“</b>.</li>
+</ul>
+</body></html>

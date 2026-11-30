@@ -10,7 +10,7 @@ from . import navigation
 from .hilfen import EingabeFehler, datum_de, euro, heute, heute_datum, jetzt_dt, kunde_name, menge_text, zeit_de
 from .sicherheit import csrf_pruefen, csrf_token, sitzungs_schluessel
 
-VERSION_NUMMER = "1.2.0"
+VERSION_NUMMER = "1.3.0"
 VERSION = VERSION_NUMMER
 if getattr(sys, "frozen", False):
     # EXE-Version: Programmordner = Ordner der EXE (die Daten liegen am festen Ort, siehe datenort.py)
@@ -218,6 +218,10 @@ def create_app(daten_dir=None, testing=False):
             return False
         return pfad.startswith(("/einstellungen", "/protokoll", "/update/", "/benutzer"))
 
+    def _fern():
+        from . import fernzugriff
+        return fernzugriff.laden(app.config["DATEN"])
+
     @app.context_processor
     def globale_werte():
         if request.endpoint in ("static",):
@@ -287,6 +291,7 @@ def create_app(daten_dir=None, testing=False):
                 "update_da": update_da, "ist_exe": ist_exe(), "ist_mac": ist_mac_app(),
                 "download_seite": download_seite(), "server_modus": app.config["SERVER_MODUS"],
                 "entra_modus": entra.aktiv(),
+                "server_verbindung": None if app.config["SERVER_MODUS"] else _fern(),
                 "sichtschutz": sv_aktiv, "sichtschutz_kunde": sv_kunde,
                 "sichtschutz_daten": {"begriffe": sv.begriffe(con, sv_kunde), "kunde": sv_kunde} if sv_aktiv else None}
 

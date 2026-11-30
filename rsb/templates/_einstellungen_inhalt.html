@@ -226,6 +226,53 @@
   {% if not server_modus %}<p class="klein"><a href="{{ url_for('main.einstellungen', bereich='backup', suche=1) }}#wiederherstellen">Auch andere Datenordner suchen</a> (Desktop, Downloads, Dokumente, OneDrive – z. B. falls das Programm früher an einem anderen Ort lag)</p>{% endif %}
 </div>
 
+{% elif bereich == 'server' %}
+<div class="karte">
+  <h2>Server-Verbindung</h2>
+  {% if server_modus %}
+    <p>Dieses Programm <b>ist</b> der Server. Die Apps auf Windows und Mac verbinden sich mit seiner Adresse.</p>
+  {% else %}
+  <p class="klein">Arbeiten Sie an mehreren Geräten (z. B. Mac und Windows), legen Sie die Daten zentral auf einen Server.
+    Dann sehen alle Geräte immer denselben Stand. Die Adresse des Servers erhalten Sie von Ihrem Betreuer.</p>
+  {% if server_url %}
+    <div class="meldung ok">Verbunden mit <b>{{ server_url }}</b>. Beim Start öffnet die App den Server. Die Daten auf diesem
+      Gerät bleiben als <b>Archiv</b> erhalten (Symbol neben der Uhr bzw. in der Menüleiste → „Lokales Archiv öffnen“).</div>
+    <div class="leiste">
+      <a class="knopf" href="{{ server_url }}" target="_blank" rel="noopener">Server jetzt öffnen</a>
+      <form method="post" action="{{ url_for('main.server_trennen') }}" onsubmit="return confirm('Verbindung trennen? Die App arbeitet danach wieder mit den Daten auf diesem Gerät.')">{{ csrf() }}<button class="zweit">Verbindung trennen</button></form>
+    </div>
+  {% else %}
+    <form method="post" action="{{ url_for('main.server_verbinden') }}" id="server-form">{{ csrf() }}
+      <label>Adresse des Servers</label>
+      <div class="leiste"><input type="text" name="server_url" id="server-url" placeholder="https://buchhaltung.beispiel.de" required style="flex:1;min-width:260px" autocomplete="off">
+        <button type="button" class="zweit" id="server-test">Verbindung testen</button>
+        <button>Verbinden</button></div>
+      <p class="klein" id="server-ergebnis"></p>
+    </form>
+    <script>
+    document.getElementById('server-test').addEventListener('click', async () => {
+      const aus = document.getElementById('server-ergebnis'); aus.textContent = 'Prüfe …';
+      const d = new FormData(); d.append('server_url', document.getElementById('server-url').value);
+      d.append('csrf', document.querySelector('#server-form input[name=csrf]').value);
+      try { const r = await (await fetch('{{ url_for("main.server_testen") }}', {method: 'POST', body: d})).json();
+        aus.textContent = r.ok ? '✔ Server erreichbar (Version ' + r.version + '). Jetzt „Verbinden“ klicken.' : '✖ ' + r.fehler;
+      } catch (e) { aus.textContent = '✖ Prüfung nicht möglich.'; }
+    });
+    </script>
+  {% endif %}
+</div>
+<div class="karte">
+  <h2>Bisherige Daten auf den Server übertragen</h2>
+  <p class="klein">Nur einmal nötig – und nur von <b>einem</b> Gerät (dem mit dem aktuellsten Stand). Der Server übernimmt
+    damit alle Kunden, Rechnungen, Belege und Einstellungen; was dort schon steht, wird vorher gesichert und ersetzt.</p>
+  <ol class="klein">
+    <li><a href="{{ url_for('main.server_sicherung') }}">Sicherung dieses Geräts herunterladen</a> (ZIP-Datei, landet im Ordner „Downloads“).</li>
+    <li>{% if server_url %}<a href="{{ server_url }}/einstellungen/backup#wiederherstellen" target="_blank" rel="noopener">Auf dem Server anmelden → Backup</a>{% else %}Auf dem Server anmelden → Einstellungen → Backup{% endif %}
+      → „Sicherung hochladen“ → ZIP auswählen → in der Liste „Wiederherstellen“.</li>
+  </ol>
+  {% endif %}
+</div>
+
 {% elif bereich == 'vertraege' %}
 <form method="post" class="karte">{{ csrf() }}
   <h2>Wiederkehrende Rechnungen (Verträge &amp; Lizenzen)</h2>

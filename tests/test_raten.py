@@ -1,6 +1,6 @@
 """Ratenzahlung: eine Rechnung mit Ratenplan, Zahlungsaufforderungen je Rate, Anrechnung der Zahlungen."""
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from rsb import db as dbm
 from rsb import raten as rtn
@@ -107,24 +107,27 @@ def test_nachtraeglich_vereinbaren_bei_ausgestellter_rechnung(client, con, app, 
     post(client, f"/dokumente/{did}/zahlung", datum="2026-10-19", betrag="60,00", zahlart="bar")
     seite = client.get(f"/dokumente/{did}").get_data(as_text=True)
     assert "Ratenzahlung vereinbaren" in seite and "240,00" in seite
-    r = post(client, f"/dokumente/{did}/raten", raten_anzahl="3", raten_erste="2026-11-15", raten_auto="1",
+    # erste Rate immer in der Zukunft (früher fest auf November 2026 – scheiterte, sobald das Datum vorbei war)
+    from rsb.hilfen import heute_datum
+    erste = rtn.monate_spaeter(heute_datum().replace(day=15), 1)
+    r = post(client, f"/dokumente/{did}/raten", raten_anzahl="3", raten_erste=erste.isoformat(), raten_auto="1",
              bestaetigen="1")
     assert r.status_code == 302
     raten = con.execute("SELECT nr, faellig_am, betrag, art FROM rechnung_raten WHERE dokument_id=? ORDER BY nr",
                         (did,)).fetchall()
-    assert [tuple(x) for x in raten] == [(1, "2026-11-15", 8000, "vereinbarung"), (2, "2026-12-15", 8000, "vereinbarung"),
-                                         (3, "2027-01-15", 8000, "vereinbarung")]
+    assert [tuple(x) for x in raten] == [(i + 1, rtn.monate_spaeter(erste, i).isoformat(), 8000, "vereinbarung")
+                                         for i in range(3)]
     assert con.execute("SELECT COUNT(*) FROM versandprotokoll WHERE betreff LIKE 'Ratenzahlung zu Rechnung%'"
                        ).fetchone()[0] == 1
     # frühere Zahlung (60 €) deckt den Teil vor der Vereinbarung → alle Raten offen
-    assert [x["status"] for x in rtn.stand(con, did, date(2026, 11, 1))] == ["offen", "offen", "offen"]
+    assert [x["status"] for x in rtn.stand(con, did, erste - timedelta(days=1))] == ["offen", "offen", "offen"]
     # Fälligkeit/Mahnwesen erst nach der letzten Rate
     d = con.execute("SELECT * FROM dokumente WHERE id=?", (did,)).fetchone()
     from rsb import zahlungen as zlg
-    assert zlg.stand(con, d, "2026-12-01")["status"] != "ueberfaellig"
-    assert not mw.vorschlaege(con, "2026-12-20")
+    assert zlg.stand(con, d, rtn.monate_spaeter(erste, 1).isoformat())["status"] != "ueberfaellig"
+    assert not mw.vorschlaege(con, (rtn.monate_spaeter(erste, 1) + timedelta(days=5)).isoformat())
     # Rate 1 wird trotz bereits versandter Rechnung angemahnt (Vereinbarung kam später)
-    assert lauf(app, con, date(2026, 11, 13))["gesendet"] == 1
+    assert lauf(app, con, erste - timedelta(days=2))["gesendet"] == 1
     # aufheben
     post(client, f"/dokumente/{did}/raten", aktion="aufheben")
     assert not con.execute("SELECT 1 FROM rechnung_raten WHERE dokument_id=?", (did,)).fetchone()

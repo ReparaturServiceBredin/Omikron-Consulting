@@ -258,6 +258,18 @@ def erstes_passwort(app):
         con.close()
 
 
+def backup_hintergrund(app):
+    """Tägliche Sicherung auch bei Dauerbetrieb (Server, PC läuft tagelang): alle 6 Std. prüfen, höchstens 1× am Tag."""
+    while True:
+        time.sleep(6 * 3600)
+        try:
+            ziel = auto_backup(app.config["DATEN"], app.config["DB_PFAD"])
+            if ziel:
+                log.info(f"{jetzt_dt():%H:%M} Automatisches Backup erstellt: {ziel}")
+        except Exception as e:
+            log.info(f"{jetzt_dt():%H:%M} WARNUNG: Automatisches Backup fehlgeschlagen: {e}")
+
+
 def hintergrund_starten(app):
     """Hintergrundaufgaben nur in einem Prozess je Datenordner (siehe rsb/sperre.py)."""
     from .sperre import Sperre
@@ -268,6 +280,7 @@ def hintergrund_starten(app):
         return None
     threading.Thread(target=anfragen_hintergrund, args=(app,), daemon=True).start()
     threading.Thread(target=vertraege_hintergrund, args=(app,), daemon=True).start()
+    threading.Thread(target=backup_hintergrund, args=(app,), daemon=True).start()
     return sperre
 
 
@@ -288,6 +301,11 @@ def main():
     # macOS belegt Port 5000 (AirPlay-Empfänger) – dort 5055
     port = int(os.environ.get("RSB_PORT") or ("5055" if sys.platform == "darwin" else "5000"))
     adresse = f"http://{'localhost' if host in ('127.0.0.1', '0.0.0.0') else host}:{port}"
+    # Mit einem zentralen Server verbunden? Dann öffnet die App dessen Adresse (lokale Daten = Archiv)
+    from . import fernzugriff
+    daten_ordner = os.environ["RSB_DATEN"]
+    fern_ziel = (lambda: None) if server else (lambda: fernzugriff.laden(daten_ordner))
+    fern = fern_ziel()
 
     if server and port_belegt(host, port):
         log.error(f"Port {port} ist bereits belegt – läuft das Programm schon? Abbruch.")
@@ -300,7 +318,7 @@ def main():
             time.sleep(0.5)
     elif port_belegt(host, port):
         log.info("Das Programm läuft bereits – öffne das Fenster.")
-        fenster.oeffnen(adresse, fenster_modus(daten_db))
+        fenster.oeffnen(fern_ziel() or adresse, fenster_modus(daten_db))
         time.sleep(1)
         return
 
@@ -323,8 +341,11 @@ def main():
     log.info(f" Läuft unter: {adresse}")
     log.info(f" Daten-Ordner: {app.config['DATEN']}")
     log.info(f" Protokolldatei: {log_datei}" + (" · Server-Modus" if server else ""))
+    if fern:
+        log.info(f" Verbunden mit dem Server: {fern} – die lokalen Daten sind nur noch Archiv.")
     log.info("=" * 60)
-    sperre = hintergrund_starten(app)
+    # Mit Server verbunden: keine Hintergrundaufgaben auf dem lokalen Archiv (sonst z. B. doppelte Vertragsrechnungen)
+    sperre = None if fern else hintergrund_starten(app)
     if (update.ist_exe() or update.ist_mac_app()) and not os.environ.get("RSB_KEIN_UPDATE"):
         threading.Thread(target=update_hintergrund, args=(app,), daemon=True).start()
 
@@ -347,12 +368,12 @@ def main():
         "host": host, "port": port, "threads": 4, "max_request_body_size": 4 * 1024 ** 3})
     server_thread.start()
     if not os.environ.get("RSB_KEIN_BROWSER"):
-        threading.Timer(1.5, lambda: fenster.oeffnen(adresse, fenster_modus(app.config["DB_PFAD"]))).start()
+        threading.Timer(1.5, lambda: fenster.oeffnen(fern_ziel() or adresse, fenster_modus(app.config["DB_PFAD"]))).start()
 
     # Symbol neben der Uhr (blockiert bis „Beenden“). Ohne Symbol läuft der Server einfach weiter.
     if not os.environ.get("RSB_KEIN_SYMBOL") and fenster.symbol_anzeigen(
-            f"{marke.programm_name()} {VERSION_NUMMER}", adresse, app.config["DATEN"],
-            lambda: fenster_modus(app.config["DB_PFAD"]), lambda: _beenden(app)):
+            f"{marke.programm_name()} {VERSION_NUMMER}", lambda: fern_ziel() or adresse, app.config["DATEN"],
+            lambda: fenster_modus(app.config["DB_PFAD"]), lambda: _beenden(app), archiv=adresse):
         os._exit(0)
     try:
         while server_thread.is_alive():

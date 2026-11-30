@@ -53,7 +53,7 @@ def ordner_oeffnen(pfad):
         pass
 
 
-def symbol_anzeigen(titel, adresse, daten_dir, modus_abfrage, beenden):
+def symbol_anzeigen(titel, adresse, daten_dir, modus_abfrage, beenden, archiv=None):
     """Zeigt das Symbol im Infobereich und blockiert, bis „Beenden“ gewählt wird.
 
     Gibt False zurück, wenn kein Symbol angezeigt werden kann (z. B. fehlendes Paket) –
@@ -66,7 +66,10 @@ def symbol_anzeigen(titel, adresse, daten_dir, modus_abfrage, beenden):
         return False
 
     def menue_oeffnen(icon, item):
-        oeffnen(adresse, modus_abfrage())
+        oeffnen(adresse() if callable(adresse) else adresse, modus_abfrage())
+
+    def menue_archiv(icon, item):
+        oeffnen(archiv, modus_abfrage())
 
     def menue_daten(icon, item):
         ordner_oeffnen(daten_dir)
@@ -78,6 +81,8 @@ def symbol_anzeigen(titel, adresse, daten_dir, modus_abfrage, beenden):
 
     menue = pystray.Menu(
         pystray.MenuItem("Buchhaltung öffnen", menue_oeffnen, default=True),
+        pystray.MenuItem("Lokales Archiv öffnen", menue_archiv,
+                         visible=lambda item: bool(archiv) and callable(adresse) and adresse() != archiv),
         pystray.MenuItem("Daten-Ordner öffnen", menue_daten),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Beenden", menue_beenden),

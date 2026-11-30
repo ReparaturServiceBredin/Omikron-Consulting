@@ -1,7 +1,7 @@
 """Fixkosten (Rhythmen, Beträge „gültig ab“, Hinweise, Bankabgleich) und Finanzübersicht (nachgerechnete Zahlen)."""
 import re
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -81,7 +81,7 @@ def test_hinweise_kuendigungsfrist_und_glocke(client, con):
     # Glocke (heute = Systemdatum): Hinweis anlegen, der jetzt fällig ist
     heute = fk.heute_datum()
     fid2 = fix_anlegen(client, bezeichnung="Software-Abo", kategorie="Software-Abos", beginn="2025-01-01",
-                       ende=(heute.replace(day=1) if heute.day > 20 else heute).isoformat()[:8] + "28",
+                       ende=(heute + timedelta(days=10)).isoformat(),  # immer kurz in der Zukunft
                        kuendigung_wert="1", kuendigung_einheit="tage")
     assert any(x["f"]["id"] == fid2 for x in fk.hinweise(con, nur_ungelesen=True))
     html = client.get("/").get_data(as_text=True)

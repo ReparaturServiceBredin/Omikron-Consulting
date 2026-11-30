@@ -41,7 +41,7 @@ def test_jede_seite_hat_einen_menuepunkt(app):
             "Leistungen & Artikel", "Lager", "Einkauf", "Bankabgleich", "Kassenbuch", "Fixkosten", "Finanzen",
             "DATEV-Export",
             "Einstellungen"} == namen
-    assert len([b for _, l in nav.EINSTELLUNGS_GRUPPEN for b in l]) == 16
+    assert len([b for _, l in nav.EINSTELLUNGS_GRUPPEN for b in l]) == 17
 
 
 def test_alte_adressen_leiten_weiter(client):

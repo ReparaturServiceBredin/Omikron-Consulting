@@ -13,6 +13,7 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 
 | Version | Datum | Schwerpunkt |
 |---|---|---|
+| 1.3.0 | 30.11.2026 | Zentraler Server: Apps per Link verbinden, Server-Einrichtungsskript |
 | 1.2.0 | 12.11.2026 | Mac-App für Apple-Chips, Installationshilfen |
 | 1.1.2 | 04.11.2026 | Installationspaket für SharePoint |
 | 1.1.1 | 04.11.2026 | Finanzen: Einnahmen nach Leistungsart, nur berechnete Leistungen |
@@ -20,6 +21,20 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 | 1.0.0 | 04.11.2026 | Erste eigene Version für Omikron Consulting |
 
 ---
+
+## 1.3.0 – 30.11.2026
+### Neu
+- **Server-Verbindung:** Unter *Einstellungen → Server-Verbindung* den Link des zentralen Servers einfügen –
+  ab dann öffnet die App (Windows und Mac) beim Start die Buchhaltung auf dem Server. Alle Geräte sehen denselben
+  Stand. Die Daten auf dem Gerät bleiben als Archiv erhalten („Lokales Archiv öffnen“ im Programmsymbol).
+- **Umzug auf den Server:** „Sicherung dieses Geräts herunterladen“ und auf dem Server unter Backup hochladen.
+- **Server-Einrichtungsskript** für einen eigenen kleinen Linux-Server (`verteilung/server/server-einrichten.sh`):
+  Firewall, HTTPS, automatische System- und Programm-Updates mit Sicherung und Rückfall.
+
+### Geändert
+- Die tägliche Sicherung entsteht jetzt auch bei Dauerbetrieb (vorher nur beim Programmstart).
+- Mit einem Server verbunden, laufen auf dem Gerät keine automatischen Vertragsrechnungen, Mahnläufe oder
+  E-Mail-Abrufe mehr – das übernimmt der Server, damit nichts doppelt verschickt wird.
 
 ## 1.2.0 – 12.11.2026
 ### Neu
