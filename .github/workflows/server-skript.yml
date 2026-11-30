@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Skript ausführen (Adresse localhost, ohne E-Mail)
         run: |
+          set -o pipefail
           printf 'localhost\nj\n\n' | sudo bash verteilung/server/server-einrichten.sh | tee ausgabe.txt
       - name: Ergebnis prüfen
         run: |

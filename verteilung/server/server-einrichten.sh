@@ -54,7 +54,12 @@ EMAIL=$(frage "E-Mail-Adresse für Hinweise zum HTTPS-Zertifikat (optional)" "${
 titel "1/5 System aktualisieren und absichern"
 apt-get update -q
 apt-get -yq -o Dpkg::Options::=--force-confold upgrade
-apt-get -yq install docker.io docker-compose-v2 caddy git ufw unattended-upgrades curl python3
+PAKETE="caddy git ufw unattended-upgrades curl python3"
+# Docker nur installieren, wenn es fehlt (eine vorhandene Docker-Installation nicht ersetzen)
+command -v docker >/dev/null 2>&1 || PAKETE="docker.io $PAKETE"
+docker compose version >/dev/null 2>&1 || PAKETE="docker-compose-v2 $PAKETE"
+# shellcheck disable=SC2086  # Paketliste bewusst als einzelne Wörter
+apt-get -yq install $PAKETE
 dpkg-reconfigure -f noninteractive unattended-upgrades   # Sicherheitsupdates automatisch
 systemctl enable --now docker
 ufw allow OpenSSH >/dev/null
