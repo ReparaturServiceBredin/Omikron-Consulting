@@ -220,10 +220,13 @@ jobs:
           cp "dist/$N-macOS.zip" "dist/$N-macOS.zip.sha256" "$T/quelle/"
           printf '{"tag_name":"v99.0.0","body":"Test","assets":[{"name":"%s-macOS.zip","browser_download_url":"http://127.0.0.1:8765/%s-macOS.zip"},{"name":"%s-macOS.zip.sha256","browser_download_url":"http://127.0.0.1:8765/%s-macOS.zip.sha256"}]}' \
             "$N" "$N" "$N" "$N" > "$T/quelle/latest.json"
-          (cd "$T/quelle" && python3 -m http.server 8765 >/dev/null 2>&1 &)
-          sleep 2
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$T/quelle" > "$T/server.log" 2>&1 &
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8765/latest.json && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/latest.json
+          # RSB_UPDATE_WEB auf eine tote Adresse: kein Ausweichen auf das echte GitHub während des Tests
           env -i HOME="$HOME" PATH=/usr/bin:/bin RSB_UPDATETEST=1 RSB_UPDATE_API=http://127.0.0.1:8765/latest.json \
-            RSB_DATEN="$T/daten" "$T/Programme/$N.app/Contents/MacOS/$N"
+            RSB_UPDATE_WEB=http://127.0.0.1:9/releases RSB_DATEN="$T/daten" "$T/Programme/$N.app/Contents/MacOS/$N" \
+            || { cat "$T/server.log"; exit 1; }
           test -d "$T/Programme/.$N-update/alte-version.app"   # alte Version zurückgelegt
           codesign --verify --deep --strict "$T/Programme/$N.app"
           # die ausgetauschte App startet und erreicht GitHub
