@@ -23,6 +23,7 @@ import urllib.request
 from pathlib import Path
 
 from . import marke
+from .netz import ssl_kontext
 
 REPO = marke.update_repo()  # aus firma.toml bzw. RSB_UPDATE_REPO; leer = keine Updates
 API_URL = os.environ.get("RSB_UPDATE_API") or (f"https://api.github.com/repos/{REPO}/releases/latest" if REPO else "")
@@ -67,7 +68,7 @@ def _abrufen(url, timeout=TIMEOUT):
     anfrage = urllib.request.Request(url, headers={"User-Agent": f"{marke.kurzname()}-Updater",
                                                    "Accept": "application/vnd.github+json"})
     try:
-        with urllib.request.urlopen(anfrage, timeout=timeout) as antwort:
+        with urllib.request.urlopen(anfrage, timeout=timeout, context=ssl_kontext()) as antwort:
             return antwort.read()
     except OSError as e:
         raise UpdateFehler(f"Update-Server nicht erreichbar: {e}")
@@ -102,7 +103,7 @@ def herunterladen(info, ziel: Path):
     anfrage = urllib.request.Request(info["exe_url"], headers={"User-Agent": f"{marke.kurzname()}-Updater"})
     h = hashlib.sha256()
     try:
-        with urllib.request.urlopen(anfrage, timeout=120) as antwort, open(temp, "wb") as datei:
+        with urllib.request.urlopen(anfrage, timeout=120, context=ssl_kontext()) as antwort, open(temp, "wb") as datei:
             while True:
                 block = antwort.read(1024 * 256)
                 if not block:

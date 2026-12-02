@@ -94,6 +94,14 @@ jobs:
           if (-not $ok -or $seite -ne 200) { Write-Error "EXE startet nicht korrekt"; exit 1 }
           Write-Host "EXE läuft: Version ${{ steps.v.outputs.version }}, Startseite $seite"
 
+      - name: Netztest (echte HTTPS-Anfrage aus der fertigen EXE)
+        shell: pwsh
+        run: |
+          $env:RSB_NETZTEST = "1"; $env:RSB_DATEN = "$env:RUNNER_TEMP\netztest"
+          $p = Start-Process -FilePath "dist\${{ steps.v.outputs.name }}.exe" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\netztest\programm.log" -ErrorAction SilentlyContinue; Write-Error "HTTPS aus der EXE schlägt fehl"; exit 1 }
+          Write-Host "HTTPS aus der EXE funktioniert"
+
       - name: Installations-Skript testen (SharePoint-Paket)
         shell: pwsh
         run: |
@@ -189,6 +197,13 @@ jobs:
           kill $PID || true
           test -n "$ok" && test "$seite" = "200" || { echo "App startet nicht korrekt (Startseite: $seite)"; exit 1; }
           echo "App läuft: Version ${{ steps.v.outputs.version }}"
+
+      - name: Netztest (echte HTTPS-Anfrage aus der fertigen App, wie beim Kunden)
+        run: |
+          # ohne Python-Umgebung des Build-Rechners, damit nur die eingebauten Zertifikate zählen
+          env -i HOME="$HOME" PATH=/usr/bin:/bin RSB_NETZTEST=1 RSB_DATEN="$RUNNER_TEMP/netztest" \
+            "dist/${{ steps.v.outputs.name }}.app/Contents/MacOS/${{ steps.v.outputs.name }}"
+          echo "HTTPS aus der Mac-App funktioniert"
 
       - name: Paket für den Download
         run: |

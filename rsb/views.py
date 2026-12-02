@@ -4060,6 +4060,9 @@ def update_pruefen():
 def update_installieren():
     from . import VERSION_NUMMER
     if not upd.ist_exe():
+        if upd.ist_mac_app():
+            raise EingabeFehler("Auf dem Mac wird nicht automatisch aktualisiert: bitte die neue Version herunterladen "
+                                "(Download-Seite unter Einstellungen → Programm & Updates) und die App ersetzen.")
         raise EingabeFehler("Automatische Updates gibt es nur in der EXE-Version. Bei der Installation per "
                             "start.bat bitte die neue Version von GitHub herunterladen.")
     con = dbm.get_db()

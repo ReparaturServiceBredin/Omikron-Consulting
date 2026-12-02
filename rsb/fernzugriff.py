@@ -14,6 +14,8 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
+from .netz import ssl_kontext
+
 DATEI = "server.json"
 TIMEOUT = 10
 
@@ -67,7 +69,7 @@ def testen(url):
     url = normalisieren(url)
     anfrage = urllib.request.Request(url + "/version", headers={"User-Agent": "Buchhaltung-App"})
     try:
-        with urllib.request.urlopen(anfrage, timeout=TIMEOUT) as antwort:
+        with urllib.request.urlopen(anfrage, timeout=TIMEOUT, context=ssl_kontext()) as antwort:
             daten = json.loads(antwort.read(65536).decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise VerbindungsFehler(f"Der Server antwortet mit Fehler {e.code}. Ist die Adresse richtig?")

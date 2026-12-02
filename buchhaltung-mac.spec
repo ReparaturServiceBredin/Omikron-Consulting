@@ -21,7 +21,7 @@ datas = [
 ]
 binaries = []
 hiddenimports = ["waitress", "pystray._darwin"]
-for paket in ("reportlab", "tzdata", "facturx", "drafthorse", "pypdf", "lxml", "stdnum", "iso4217"):
+for paket in ("certifi", "reportlab", "tzdata", "facturx", "drafthorse", "pypdf", "lxml", "stdnum", "iso4217"):
     d, b, h = collect_all(paket)
     datas += d
     binaries += b

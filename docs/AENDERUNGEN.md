@@ -13,6 +13,7 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 
 | Version | Datum | Schwerpunkt |
 |---|---|---|
+| 1.3.1 | 02.12.2026 | Mac: Update-Prüfung und Server-Verbindung funktionieren (Zertifikate) |
 | 1.3.0 | 30.11.2026 | Zentraler Server: Apps per Link verbinden, Server-Einrichtungsskript |
 | 1.2.0 | 12.11.2026 | Mac-App für Apple-Chips, Installationshilfen |
 | 1.1.2 | 04.11.2026 | Installationspaket für SharePoint |
@@ -21,6 +22,17 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 | 1.0.0 | 04.11.2026 | Erste eigene Version für Omikron Consulting |
 
 ---
+
+## 1.3.1 – 02.12.2026
+### Fehlerbehebung
+- **Mac-App:** Die Update-Prüfung schlug fehl („Update-Server nicht erreichbar … CERTIFICATE_VERIFY_FAILED“), weil
+  die eingebaute Python-Laufzeit die Zertifikate von macOS nicht findet. Jetzt bringt das Programm eine eigene
+  Zertifikatsliste mit – das betrifft auch die neue **Server-Verbindung**, die auf dem Mac sonst nicht geklappt hätte.
+- Verständlichere Meldung, wenn auf dem Mac „Jetzt aktualisieren“ aufgerufen wird.
+
+### Technik
+- Jede neue Version wird vor der Veröffentlichung mit einer echten HTTPS-Anfrage aus der fertigen Windows-EXE und
+  der fertigen Mac-App geprüft.
 
 ## 1.3.0 – 30.11.2026
 ### Neu

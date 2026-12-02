@@ -284,7 +284,20 @@ def hintergrund_starten(app):
     return sperre
 
 
+def netztest():
+    """RSB_NETZTEST=1: prüft in der gebauten App eine echte HTTPS-Verbindung zum Update-Server und beendet sich."""
+    try:
+        info = update.neueste_version()
+        print(f"NETZTEST OK: neueste Version {info['version']}", flush=True)
+        return 0
+    except Exception as e:
+        print(f"NETZTEST FEHLER: {e}", flush=True)
+        return 1
+
+
 def main():
+    if os.environ.get("RSB_NETZTEST"):
+        sys.exit(netztest())
     from .datenort import ermitteln
     env_datei = konfig.laden()
     server = konfig.server_modus()
