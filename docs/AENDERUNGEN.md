@@ -13,6 +13,7 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 
 | Version | Datum | Schwerpunkt |
 |---|---|---|
+| 1.4.0 | 02.12.2026 | Mac-App aktualisiert sich automatisch |
 | 1.3.1 | 02.12.2026 | Mac: Update-Prüfung und Server-Verbindung funktionieren (Zertifikate) |
 | 1.3.0 | 30.11.2026 | Zentraler Server: Apps per Link verbinden, Server-Einrichtungsskript |
 | 1.2.0 | 12.11.2026 | Mac-App für Apple-Chips, Installationshilfen |
@@ -22,6 +23,17 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 | 1.0.0 | 04.11.2026 | Erste eigene Version für Omikron Consulting |
 
 ---
+
+## 1.4.0 – 02.12.2026
+### Neu
+- **Automatische Updates auch auf dem Mac:** Wie unter Windows prüft die Mac-App beim Start und alle 6 Stunden auf
+  neue Versionen und installiert sie beim nächsten Start selbst (oder sofort über „Jetzt aktualisieren“). Vorher
+  wird eine Sicherung angelegt; die neue Version wird per Prüfsumme und Signatur kontrolliert, die alte bleibt bis
+  zum nächsten Start als Rückfall erhalten. Eine erneute Freigabe in den Systemeinstellungen ist nicht nötig.
+- Liegt die App in einem Ordner ohne Schreibrecht, zeigt sie wie bisher einen Hinweis mit Download-Link.
+
+### Technik
+- Jede Veröffentlichung testet das Selbst-Update der Mac-App auf einem echten Mac (Austausch, Signatur, Neustart).
 
 ## 1.3.1 – 02.12.2026
 ### Fehlerbehebung

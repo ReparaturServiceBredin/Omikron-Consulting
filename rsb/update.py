@@ -15,6 +15,7 @@ werden beim Start automatisch nachgezogen.
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -28,6 +29,7 @@ from .netz import ssl_kontext
 REPO = marke.update_repo()  # aus firma.toml bzw. RSB_UPDATE_REPO; leer = keine Updates
 API_URL = os.environ.get("RSB_UPDATE_API") or (f"https://api.github.com/repos/{REPO}/releases/latest" if REPO else "")
 EXE_NAME = marke.exe_name()
+MAC_PAKET = f"{marke.kurzname()}-macOS.zip"   # Mac-App als ZIP (so veröffentlicht der Build-Ablauf sie)
 TIMEOUT = 15
 
 
@@ -43,6 +45,28 @@ def ist_exe():
 def ist_mac_app():
     """True für die gebaute Mac-App: sie prüft auf neue Versionen, installiert sie aber nicht selbst."""
     return bool(getattr(sys, "frozen", False)) and sys.platform == "darwin"
+
+
+def app_bundle():
+    """Mac: Pfad der laufenden App (…/Omikron-Buchhaltung.app) oder None."""
+    if not ist_mac_app():
+        return None
+    for teil in Path(sys.executable).resolve().parents:
+        if teil.suffix == ".app":
+            return teil
+    return None
+
+
+def kann_aktualisieren():
+    """Kann sich das Programm selbst austauschen? Windows-EXE immer; Mac-App, wenn ihr Ordner beschreibbar ist."""
+    if ist_exe():
+        return True
+    bundle = app_bundle()
+    return bool(bundle and os.access(bundle.parent, os.W_OK) and os.access(bundle, os.W_OK))
+
+
+def paket_name():
+    return MAC_PAKET if ist_mac_app() else EXE_NAME
 
 
 def download_seite():
@@ -83,12 +107,14 @@ def neueste_version():
     except ValueError:
         raise UpdateFehler("Antwort des Update-Servers ist ungültig.")
     assets = {a.get("name"): a.get("browser_download_url") for a in daten.get("assets", [])}
-    if EXE_NAME not in assets:
-        raise UpdateFehler("In der neuesten Version ist keine EXE-Datei enthalten.")
+    paket = paket_name()
+    if paket not in assets:
+        raise UpdateFehler("In der neuesten Version ist keine EXE-Datei enthalten." if paket == EXE_NAME else
+                           "In der neuesten Version ist noch keine Mac-App enthalten – bitte später erneut prüfen.")
     return {
         "version": (daten.get("tag_name") or "").lstrip("vV"),
-        "exe_url": assets[EXE_NAME],
-        "sha_url": assets.get(EXE_NAME + ".sha256"),
+        "exe_url": assets[paket],
+        "sha_url": assets.get(paket + ".sha256"),
         "hinweise": (daten.get("body") or "").strip(),
         "datum": daten.get("published_at") or "",
     }
@@ -124,8 +150,18 @@ def exe_pfad():
     return Path(sys.executable).resolve()
 
 
+def _mac_arbeitsordner(bundle):
+    """Versteckter Ordner neben der App (gleiches Laufwerk – Umbenennen statt Kopieren)."""
+    return bundle.parent / f".{bundle.stem}-update"
+
+
 def alte_versionen_aufraeumen():
-    """Löscht die beim letzten Update umbenannte alte EXE (gelingt, sobald sie nicht mehr läuft)."""
+    """Löscht die beim letzten Update zurückgelegte alte Version (gelingt, sobald sie nicht mehr läuft)."""
+    if ist_mac_app():
+        bundle = app_bundle()
+        if bundle:
+            shutil.rmtree(_mac_arbeitsordner(bundle), ignore_errors=True)
+        return
     if not ist_exe():
         return
     exe = exe_pfad()
@@ -143,8 +179,58 @@ def alte_versionen_aufraeumen():
             pass
 
 
+def _entpacken(zip_datei, ziel):
+    """Mac-ZIP mit dem Werkzeug von macOS entpacken (erhält Signatur, Verknüpfungen und Rechte)."""
+    try:
+        subprocess.run(["/usr/bin/ditto", "-x", "-k", str(zip_datei), str(ziel)], check=True, capture_output=True,
+                       timeout=300)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise UpdateFehler(f"Neue Version konnte nicht entpackt werden ({e}).")
+
+
+def _signatur_pruefen(app):
+    """Die neue App muss vollständig und unverändert sein (Signatur aus dem Build-Ablauf)."""
+    try:
+        subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(app)], check=True,
+                       capture_output=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise UpdateFehler(f"Die neue Version ist nicht unversehrt (Signaturprüfung: {e}). Update abgebrochen.")
+    subprocess.run(["/usr/bin/xattr", "-dr", "com.apple.quarantine", str(app)], capture_output=True, timeout=120)
+
+
+def _installieren_mac(info, vor_austausch=None):
+    """Mac: neue App herunterladen, prüfen und die laufende App austauschen (alte Version bleibt bis zum
+    nächsten Start im versteckten Update-Ordner liegen – bei Fehlern wird zurückgetauscht)."""
+    bundle = app_bundle()
+    if not kann_aktualisieren():
+        raise UpdateFehler("Die App liegt in einem Ordner ohne Schreibrecht – bitte die neue Version von Hand "
+                           "installieren (in den Ordner „Programme“ ziehen).")
+    arbeit = _mac_arbeitsordner(bundle)
+    shutil.rmtree(arbeit, ignore_errors=True)
+    (arbeit / "entpackt").mkdir(parents=True)
+    zip_datei = herunterladen(info, arbeit / "paket.zip")
+    _entpacken(zip_datei, arbeit / "entpackt")
+    neue = next((p for p in (arbeit / "entpackt").iterdir() if p.suffix == ".app"), None)
+    if not neue:
+        raise UpdateFehler("Im Download ist keine Mac-App enthalten. Update abgebrochen.")
+    _signatur_pruefen(neue)
+    if vor_austausch:
+        vor_austausch()
+    alt = arbeit / "alte-version.app"
+    bundle.rename(alt)  # die laufende App darf verschoben werden – ihre geöffneten Dateien bleiben gültig
+    try:
+        neue.rename(bundle)
+    except OSError:
+        alt.rename(bundle)  # zurückrollen
+        raise UpdateFehler("Die neue Version konnte nicht an ihren Platz gelegt werden. Es bleibt bei der alten.")
+    (arbeit / "paket.zip").unlink(missing_ok=True)
+    return bundle
+
+
 def installieren(info, vor_austausch=None):
-    """Lädt die neue Version herunter und tauscht die EXE aus. Startet NICHT neu."""
+    """Lädt die neue Version herunter und tauscht die EXE (bzw. Mac-App) aus. Startet NICHT neu."""
+    if ist_mac_app():
+        return _installieren_mac(info, vor_austausch)
     if not ist_exe():
         raise UpdateFehler("Automatische Updates funktionieren nur in der EXE-Version des Programms.")
     exe = exe_pfad()

@@ -4059,10 +4059,10 @@ def update_pruefen():
 @bp.route("/update/installieren", methods=["POST"])
 def update_installieren():
     from . import VERSION_NUMMER
-    if not upd.ist_exe():
+    if not upd.kann_aktualisieren():
         if upd.ist_mac_app():
-            raise EingabeFehler("Auf dem Mac wird nicht automatisch aktualisiert: bitte die neue Version herunterladen "
-                                "(Download-Seite unter Einstellungen → Programm & Updates) und die App ersetzen.")
+            raise EingabeFehler("Die App kann sich hier nicht selbst aktualisieren (kein Schreibrecht im Programmordner): "
+                                "bitte die neue Version herunterladen und die App im Ordner „Programme“ ersetzen.")
         raise EingabeFehler("Automatische Updates gibt es nur in der EXE-Version. Bei der Installation per "
                             "start.bat bitte die neue Version von GitHub herunterladen.")
     con = dbm.get_db()
@@ -4667,7 +4667,7 @@ def wiederherstellen():
         dbm.protokollieren("wiederherstellung_vorgemerkt", "system", None, {"quelle": quelle}, con=con)
     if current_app.config.get("SERVER_MODUS"):
         _server_neu_starten()
-    elif not upd.ist_exe():
+    elif not (upd.ist_exe() or upd.ist_mac_app()):
         flash("Wiederherstellung vorgemerkt. Bitte das Programm jetzt beenden und neu starten – vorher wird der "
               "aktuelle Stand vollständig gesichert.", "warnung")
         return redirect(url_for("main.einstellungen", bereich="backup"))

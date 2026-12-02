@@ -140,7 +140,7 @@ def update_pruefen(app):
 
 def update_beim_start(app):
     """Installiert eine neue Version direkt beim Start (vor dem Arbeiten), wenn automatisch erlaubt."""
-    if not update.ist_exe() or os.environ.get("RSB_KEIN_UPDATE"):
+    if not update.kann_aktualisieren() or os.environ.get("RSB_KEIN_UPDATE"):
         return
     con = dbm.verbinden(app.config["DB_PFAD"])
     try:
@@ -179,8 +179,8 @@ def _backup_vor_update(app, version):
 
 
 def update_hintergrund(app):
-    if update.ist_mac_app():
-        time.sleep(20)  # Mac: gleich nach dem Start einmal prüfen (dort gibt es keine Prüfung beim Start)
+    if not update.kann_aktualisieren():
+        time.sleep(20)  # App ohne Selbst-Update (z. B. ohne Schreibrecht): gleich einmal prüfen, dann Hinweis
     else:
         time.sleep(UPDATE_INTERVALL_STUNDEN * 3600)
     while True:
@@ -295,9 +295,22 @@ def netztest():
         return 1
 
 
+def updatetest():
+    """RSB_UPDATETEST=1 (nur Build-Ablauf): neueste Version holen und installieren, ohne Neustart."""
+    try:
+        update.installieren(update.neueste_version())
+        print("UPDATETEST OK", flush=True)
+        return 0
+    except Exception as e:
+        print(f"UPDATETEST FEHLER: {e}", flush=True)
+        return 1
+
+
 def main():
     if os.environ.get("RSB_NETZTEST"):
         sys.exit(netztest())
+    if os.environ.get("RSB_UPDATETEST"):
+        sys.exit(updatetest())
     from .datenort import ermitteln
     env_datei = konfig.laden()
     server = konfig.server_modus()
