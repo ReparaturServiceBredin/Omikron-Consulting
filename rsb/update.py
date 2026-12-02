@@ -123,6 +123,18 @@ def _ueber_webseite():
             "hinweise": "", "datum": ""}
 
 
+def verbindung_pruefen():
+    """Sichere Verbindung zur Download-Seite (ohne Abfragegrenze). Gibt die Adresse der neuesten Version zurück."""
+    if not WEB_BASIS:
+        raise UpdateFehler("Keine Update-Quelle eingestellt (firma.toml → [programm] update_repo).")
+    anfrage = urllib.request.Request(f"{WEB_BASIS}/latest", headers={"User-Agent": f"{marke.kurzname()}-Updater"})
+    try:
+        with urllib.request.urlopen(anfrage, timeout=TIMEOUT, context=ssl_kontext()) as antwort:
+            return antwort.geturl()
+    except OSError as e:
+        raise UpdateFehler(f"Update-Server nicht erreichbar: {e}")
+
+
 def neueste_version():
     """Liest die neueste Veröffentlichung. Gibt dict mit version, exe_url, sha_url, hinweise zurück."""
     if not API_URL:

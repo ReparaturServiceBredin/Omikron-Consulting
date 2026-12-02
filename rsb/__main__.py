@@ -287,8 +287,9 @@ def hintergrund_starten(app):
 def netztest():
     """RSB_NETZTEST=1: prüft in der gebauten App eine echte HTTPS-Verbindung zum Update-Server und beendet sich."""
     try:
-        info = update.neueste_version()
-        print(f"NETZTEST OK: neueste Version {info['version']}", flush=True)
+        # Prüft nur die sichere Verbindung (Zertifikate) – nicht, ob die neueste Version schon eine Datei
+        # für dieses System enthält (sonst würde eine Version ohne Mac-App den nächsten Mac-Build blockieren).
+        print(f"NETZTEST OK: {update.verbindung_pruefen()}", flush=True)
         return 0
     except Exception as e:
         print(f"NETZTEST FEHLER: {e}", flush=True)
