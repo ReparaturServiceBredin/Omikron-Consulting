@@ -10,6 +10,7 @@ on:
       - "start_exe.py"
       - "buchhaltung.spec"
       - "buchhaltung-mac.spec"
+      - "verteilung/mac/**"
       - "firma.toml"
       - "requirements.txt"
       - "bauen/**"
@@ -232,6 +233,13 @@ jobs:
           # die ausgetauschte App startet und erreicht GitHub
           env -i HOME="$HOME" PATH=/usr/bin:/bin RSB_NETZTEST=1 RSB_DATEN="$T/daten" "$T/Programme/$N.app/Contents/MacOS/$N"
           echo "Selbst-Update der Mac-App funktioniert"
+          # Fern-Aktualisierung per Terminal-Zeile (verteilung/mac/mac-aktualisieren.sh) mit den lokalen Dateien
+          mkdir -p "$T/fern"
+          ditto "dist/$N.app" "$T/fern/$N.app"
+          QUELLE="file://$T/quelle/$N-macOS.zip" ORDNER="$T/fern" KEIN_START=1 bash verteilung/mac/mac-aktualisieren.sh
+          codesign --verify --deep --strict "$T/fern/$N.app"
+          test "$(ls -A "$T/fern")" = "$N.app"
+          echo "Fern-Aktualisierungsskript funktioniert"
 
       - uses: actions/upload-artifact@v4
         with:
