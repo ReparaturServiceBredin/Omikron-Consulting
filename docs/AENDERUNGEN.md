@@ -13,6 +13,7 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 
 | Version | Datum | Schwerpunkt |
 |---|---|---|
+| 1.4.1 | 02.12.2026 | Update-Prüfung auch bei gesperrter GitHub-Schnittstelle |
 | 1.4.0 | 02.12.2026 | Mac-App aktualisiert sich automatisch |
 | 1.3.1 | 02.12.2026 | Mac: Update-Prüfung und Server-Verbindung funktionieren (Zertifikate) |
 | 1.3.0 | 30.11.2026 | Zentraler Server: Apps per Link verbinden, Server-Einrichtungsskript |
@@ -23,6 +24,12 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 | 1.0.0 | 04.11.2026 | Erste eigene Version für Omikron Consulting |
 
 ---
+
+## 1.4.1 – 02.12.2026
+### Fehlerbehebung
+- Die Update-Prüfung funktioniert auch, wenn GitHub die Schnittstelle vorübergehend sperrt („rate limit exceeded“,
+  z. B. wenn sich viele Geräte einen Internetanschluss teilen): Die neueste Version wird dann über die normale
+  Download-Seite ermittelt.
 
 ## 1.4.0 – 02.12.2026
 ### Neu

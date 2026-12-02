@@ -28,6 +28,8 @@ from .netz import ssl_kontext
 
 REPO = marke.update_repo()  # aus firma.toml bzw. RSB_UPDATE_REPO; leer = keine Updates
 API_URL = os.environ.get("RSB_UPDATE_API") or (f"https://api.github.com/repos/{REPO}/releases/latest" if REPO else "")
+# Ersatzweg ohne GitHub-Schnittstelle (die erlaubt ohne Anmeldung nur ~60 Abfragen je Stunde und Internetanschluss)
+WEB_BASIS = os.environ.get("RSB_UPDATE_WEB") or (f"https://github.com/{REPO}/releases" if REPO else "")
 EXE_NAME = marke.exe_name()
 MAC_PAKET = f"{marke.kurzname()}-macOS.zip"   # Mac-App als ZIP (so veröffentlicht der Build-Ablauf sie)
 TIMEOUT = 15
@@ -98,12 +100,39 @@ def _abrufen(url, timeout=TIMEOUT):
         raise UpdateFehler(f"Update-Server nicht erreichbar: {e}")
 
 
+def _ueber_webseite():
+    """Neueste Version über die Weiterleitung von …/releases/latest auf …/releases/tag/vX.Y.Z ermitteln.
+    Die Download-Adressen der Dateien folgen festem Muster: …/releases/download/vX.Y.Z/<Datei>."""
+    anfrage = urllib.request.Request(f"{WEB_BASIS}/latest", headers={"User-Agent": f"{marke.kurzname()}-Updater"})
+    try:
+        with urllib.request.urlopen(anfrage, timeout=TIMEOUT, context=ssl_kontext()) as antwort:
+            ziel = antwort.geturl()
+    except OSError as e:
+        raise UpdateFehler(f"Update-Server nicht erreichbar: {e}")
+    tag = ziel.rstrip("/").rsplit("/tag/", 1)[-1] if "/tag/" in ziel else ""
+    if not tag:
+        raise UpdateFehler("Es ist noch keine Version veröffentlicht.")
+    paket = paket_name()
+    basis = f"{WEB_BASIS}/download/{tag}"
+    try:
+        _abrufen(f"{basis}/{paket}.sha256")  # gibt es die Datei für dieses System in der Version?
+    except UpdateFehler:
+        raise UpdateFehler("In der neuesten Version ist keine EXE-Datei enthalten." if paket == EXE_NAME else
+                           "In der neuesten Version ist noch keine Mac-App enthalten – bitte später erneut prüfen.")
+    return {"version": tag.lstrip("vV"), "exe_url": f"{basis}/{paket}", "sha_url": f"{basis}/{paket}.sha256",
+            "hinweise": "", "datum": ""}
+
+
 def neueste_version():
     """Liest die neueste Veröffentlichung. Gibt dict mit version, exe_url, sha_url, hinweise zurück."""
     if not API_URL:
         raise UpdateFehler("Keine Update-Quelle eingestellt (firma.toml → [programm] update_repo).")
     try:
         daten = json.loads(_abrufen(API_URL))
+    except UpdateFehler:
+        if not WEB_BASIS:
+            raise
+        return _ueber_webseite()  # z. B. „rate limit exceeded“ – Ersatzweg ohne Abfragegrenze
     except ValueError:
         raise UpdateFehler("Antwort des Update-Servers ist ungültig.")
     assets = {a.get("name"): a.get("browser_download_url") for a in daten.get("assets", [])}

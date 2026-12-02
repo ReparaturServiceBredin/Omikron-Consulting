@@ -77,3 +77,39 @@ def test_neueste_version_waehlt_mac_paket(mac, monkeypatch):
     monkeypatch.setattr(update, "_abrufen", lambda url, timeout=None: json.dumps(daten).encode())
     info = update.neueste_version()
     assert (info["exe_url"], info["sha_url"]) == ("https://x/mac", "https://x/mac.sha")
+
+
+def test_ersatzweg_wenn_github_schnittstelle_gesperrt(monkeypatch):
+    """GitHub-API meldet „rate limit exceeded“ → Version über die Weiterleitung der Download-Seite ermitteln."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/api/latest":
+                self.send_response(403); self.end_headers(); self.wfile.write(b"rate limit exceeded")
+            elif self.path == "/releases/latest":
+                self.send_response(302); self.send_header("Location", "/releases/tag/v9.9.9"); self.end_headers()
+            elif self.path in ("/releases/tag/v9.9.9", "/releases/download/v9.9.9/Test-Buchhaltung.exe.sha256"):
+                self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+            else:
+                self.send_response(404); self.end_headers()
+
+        def log_message(self, *a):
+            pass
+    s = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    basis = f"http://127.0.0.1:{s.server_address[1]}"
+    monkeypatch.setattr(update, "API_URL", basis + "/api/latest")
+    monkeypatch.setattr(update, "WEB_BASIS", basis + "/releases")
+    try:
+        info = update.neueste_version()
+        assert info["version"] == "9.9.9"
+        assert info["exe_url"] == basis + "/releases/download/v9.9.9/Test-Buchhaltung.exe"
+        assert info["sha_url"].endswith("/v9.9.9/Test-Buchhaltung.exe.sha256")
+        monkeypatch.setattr(sys, "frozen", True, raising=False)
+        monkeypatch.setattr(sys, "platform", "darwin")  # Mac-Datei fehlt in dieser Version
+        with pytest.raises(update.UpdateFehler, match="noch keine Mac-App"):
+            update.neueste_version()
+    finally:
+        s.shutdown()
