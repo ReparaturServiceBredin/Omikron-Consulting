@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passwort erneuern</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+<div class="anmeldung">
+  <img src="{{ url_for('static', filename='bilder/logo_standard.png') }}" alt="Logo">
+  <div class="karte">
+    {% if abgelaufen %}
+    <h1>Passwort abgelaufen</h1>
+    <p>Nach der Passwort-Richtlinie Ihres Unternehmens muss das Passwort alle <b>{{ tage }} Tage</b> geändert werden.
+      Bitte legen Sie jetzt ein neues Passwort fest. Danach geht es direkt weiter.</p>
+    {% else %}
+    <h1>Passwort ändern</h1>
+    {% if rest is not none %}<p>Ihr Passwort ist noch <b>{{ rest }} {{ 'Tag' if rest == 1 else 'Tage' }}</b> gültig.
+      Nach der Änderung gilt es wieder {{ tage }} Tage.</p>{% endif %}
+    {% endif %}
+    {% with meldungen = get_flashed_messages(with_categories=true) %}{% for art, text in meldungen %}<div class="meldung {{ art }}">{{ text }}</div>{% endfor %}{% endwith %}
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Bisheriges Passwort</label><input type="password" name="alt" required autofocus autocomplete="current-password">
+      <br><br><label>Neues Passwort (mind. 8 Zeichen, anders als bisher)</label><input type="password" name="neu" required minlength="8" autocomplete="new-password">
+      <br><br><label>Neues Passwort wiederholen</label><input type="password" name="neu2" required minlength="8" autocomplete="new-password">
+      <br><br><button>Neues Passwort speichern</button>
+    </form>
+    <form method="post" action="{{ url_for('main.abmelden') }}" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      {% if abgelaufen %}<button class="zweit klein">Abmelden</button>{% else %}<a href="{{ weiter }}">Zurück</a>{% endif %}</form>
+  </div>
+</div>
+</body></html>

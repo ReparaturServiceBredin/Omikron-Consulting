@@ -10,7 +10,7 @@ from . import navigation
 from .hilfen import EingabeFehler, datum_de, euro, heute, heute_datum, jetzt_dt, kunde_name, menge_text, zeit_de
 from .sicherheit import csrf_pruefen, csrf_token, sitzungs_schluessel
 
-VERSION_NUMMER = "1.4.4"
+VERSION_NUMMER = "1.5.0"
 VERSION = VERSION_NUMMER
 if getattr(sys, "frozen", False):
     # EXE-Version: Programmordner = Ordner der EXE (die Daten liegen am festen Ort, siehe datenort.py)
@@ -176,6 +176,10 @@ def create_app(daten_dir=None, testing=False):
         if not bn.sitzung_gueltig(dbm.get_db(), session):  # deaktiviert oder Passwort geändert
             session.clear()
             return redirect(url_for("main.login", weiter=request.path))
+        from . import passwortregel
+        if request.endpoint not in ("main.passwort_erneuern", "main.abmelden") \
+                and passwortregel.abgelaufen(dbm.get_db(), session):
+            return redirect(url_for("main.passwort_erneuern", weiter=request.path))
         if session.get("rolle") == "mitarbeiter" and nur_inhaber(request.path):
             abort(403, "Dieser Bereich ist dem Inhaber vorbehalten.")
         csrf_pruefen()
@@ -281,6 +285,13 @@ def create_app(daten_dir=None, testing=False):
         from .update import download_seite, ist_exe, ist_mac_app, ist_neuer, kann_aktualisieren
         update_da = einst.get("update_verfuegbar") if ist_neuer(einst.get("update_verfuegbar"), VERSION_NUMMER) \
             else None
+        try:
+            from . import passwortregel
+            pw_rest = passwortregel.verbleibend(con, session) if session.get("angemeldet") and (
+                einst.get("login_aktiv") or app.config["SERVER_MODUS"]) else None
+        except Exception as e:
+            print(f"Hinweis: Passwort-Richtlinie nicht verfügbar ({e})")
+            pw_rest = None
         return {"einst": einst, "offene_anfragen": offene_anfragen, "leihen_ueberfaellig": leihen_ueberfaellig,
                 "posten_ueberfaellig": posten_ueberfaellig, "benachrichtigungen_offen": benachrichtigungen_offen,
                 "lager_unter_min": lager_unter_min, "offene_auftraege": offene_auftraege, "glocke": glocke,
@@ -288,7 +299,7 @@ def create_app(daten_dir=None, testing=False):
                 "zaehler": {"offene_anfragen": offene_anfragen, "offene_auftraege": offene_auftraege,
                             "leihen_ueberfaellig": leihen_ueberfaellig, "posten_ueberfaellig": posten_ueberfaellig,
                             "lager_unter_min": lager_unter_min},
-                "update_da": update_da, "ist_exe": ist_exe(), "ist_mac": ist_mac_app(),
+                "update_da": update_da, "pw_rest": pw_rest, "ist_exe": ist_exe(), "ist_mac": ist_mac_app(),
                 "auto_update": kann_aktualisieren(),
                 "download_seite": download_seite(), "server_modus": app.config["SERVER_MODUS"],
                 "entra_modus": entra.aktiv(),

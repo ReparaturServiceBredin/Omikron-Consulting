@@ -63,6 +63,10 @@ Rechenzentrum Deutschland). Alle Geräte – Windows, Mac, Browser – arbeiten 
 (Daten bleiben unverändert). Dem Kunden sicher mitteilen, er ändert es danach unter *Einstellungen → Anmeldung &
 Benutzer*. Weitere Benutzer setzt der Kunde als Inhaber selbst zurück.
 
+**Passwort regelmäßig ändern (Richtlinie):** Unter *Einstellungen → Anmeldung & Benutzer → Passwort-Richtlinie* die
+Gültigkeit in Tagen eintragen (z. B. 42 = 6 Wochen, 0 = aus). Danach muss jeder Benutzer nach Ablauf bei der nächsten
+Anmeldung ein neues Passwort festlegen; ab dann beginnt die Frist von vorn. Gilt auf dem Server für alle Geräte.
+
 **Ab dann:** Neue Versionen (Versionsnummer erhöhen, pushen) holt sich der Server nachts selbst. Die Windows-EXE
 aktualisiert sich ebenfalls selbst; die Mac-App einmal von Hand (sie zeigt einen Hinweis).
 

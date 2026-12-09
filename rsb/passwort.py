@@ -28,6 +28,8 @@ def zuruecksetzen(app, passwort=None):
     try:
         with dbm.Transaktion(con):
             dbm.einstellungen_speichern({"passwort_hash": generate_password_hash(passwort), "login_aktiv": True}, con)
+            from . import passwortregel
+            passwortregel.merken(con, erzwingen=True)
             dbm.protokollieren("passwort_zurueckgesetzt", "system", None, {"benutzer": "inhaber", "quelle": "Server"},
                                con=con)
     finally:

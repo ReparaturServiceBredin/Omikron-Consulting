@@ -1323,7 +1323,8 @@ CREATE TABLE IF NOT EXISTS benutzer (
     passwort_hash    TEXT NOT NULL,
     aktiv            INTEGER NOT NULL DEFAULT 1,
     angelegt_am      TEXT NOT NULL,
-    letzte_anmeldung TEXT
+    letzte_anmeldung TEXT,
+    passwort_geaendert_am TEXT                  -- Passwort-Richtlinie (rsb/passwortregel.py)
 );
 
 -- Arbeitskalender (0.36.0): offene Arbeiten (KVA / Reparatur) mit Terminen, Zeiterfassung und Nebenkosten.

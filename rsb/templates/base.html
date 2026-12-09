@@ -113,6 +113,9 @@
     <div class="meldung warnung">Diese App ist mit dem Server <b>{{ server_verbindung }}</b> verbunden – hier sehen Sie nur das
       <b>lokale Archiv</b>. <a href="{{ server_verbindung }}">Zur Buchhaltung auf dem Server</a></div>
     {% endif %}
+    {% if pw_rest is not none and pw_rest <= 7 and pw_rest > 0 %}
+    <div class="meldung info">Ihr Passwort läuft in {{ pw_rest }} {{ 'Tag' if pw_rest == 1 else 'Tagen' }} ab – <a href="{{ url_for('main.passwort_erneuern', weiter=request.path) }}">jetzt ändern</a></div>
+    {% endif %}
     {% if update_da and not ep.startswith('main.einstellungen') %}
     <div class="meldung info">Neue Programmversion {{ update_da }} verfügbar – <a href="{{ url_for('main.einstellungen', bereich='programm') }}">{{ 'jetzt aktualisieren' if auto_update else ('herunterladen' if ist_mac else 'Details') }}</a>{{ ' (oder einfach beim nächsten Start automatisch)' if auto_update and einst.update_auto }}</div>
     {% endif %}

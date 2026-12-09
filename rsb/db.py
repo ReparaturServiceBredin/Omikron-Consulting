@@ -231,6 +231,9 @@ STANDARD_EINSTELLUNGEN = {
     # Sicherheit
     "login_aktiv": False,        # Passwortabfrage beim Öffnen (in den Einstellungen einschaltbar)
     "passwort_hash": "",
+    "passwort_ablauf_tage": 0,   # Passwort-Richtlinie: 0 = aus, sonst Gültigkeit in Tagen (rsb/passwortregel.py)
+    "passwort_geaendert_am": "",
+    "passwort_regel_seit": "",
     # Programmfenster
     "fenster_modus": "app",      # app = eigenes Fenster (Edge-App-Modus) / browser = normaler Browser-Tab
 }
@@ -365,6 +368,7 @@ def initialisieren(pfad):
 
 # Spalten, die in neueren Versionen dazugekommen sind: (Tabelle, Spalte, Definition)
 MIGRATIONEN = [
+    ("benutzer", "passwort_geaendert_am", "TEXT"),
     ("arbeiten", "privat", "INTEGER NOT NULL DEFAULT 0"),
     ("benachrichtigungen", "zusatz", "TEXT"),
     ("rechnung_raten", "art", "TEXT NOT NULL DEFAULT 'rechnung'"),

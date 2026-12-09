@@ -15,6 +15,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from . import db as dbm
 from . import benachrichtigung as ben
 from . import katalog, logik
+from . import passwortregel
 from . import navigation as nav
 from . import lager as lgr
 from .backup import backup_erstellen
@@ -71,6 +72,7 @@ def einrichten():
             con = dbm.get_db()
             with dbm.Transaktion(con):
                 dbm.einstellungen_speichern({"passwort_hash": generate_password_hash(pw)}, con)
+                passwortregel.merken(con)
                 dbm.protokollieren("passwort_eingerichtet", "system", con=con)
             session.clear()
             session.update(angemeldet=True, benutzer="inhaber", rolle="inhaber")
@@ -2119,9 +2121,67 @@ def passwort_aendern():
         if aktion == "an":
             werte["login_aktiv"] = True
         dbm.einstellungen_speichern(werte, con)
+        passwortregel.merken(con)
         dbm.protokollieren("passwortschutz_an" if aktion == "an" else "passwort_geaendert", "system", con=con)
     flash("Passwortschutz eingeschaltet." if aktion == "an" else "Passwort geändert.", "ok")
     return redirect(url_for("main.einstellungen", bereich="sicherheit"))
+
+
+@bp.route("/passwort-erneuern", methods=["GET", "POST"])
+def passwort_erneuern():
+    """Eigenes Passwort ändern – Pflicht, wenn es nach der Passwort-Richtlinie abgelaufen ist (für alle Benutzer)."""
+    from . import benutzer as bn
+    con = dbm.get_db()
+    bid = session.get("benutzer_id")
+    rest = passwortregel.verbleibend(con, session)
+    weiter = request.args.get("weiter") or ""
+    if not weiter.startswith("/") or weiter.startswith("//"):
+        weiter = url_for("main.start")
+    if request.method == "POST":
+        b = bn.laden(con, bid) if bid else None
+        bisher = b["passwort_hash"] if b else (dbm.einstellung("passwort_hash") or "")
+        alt, neu = request.form.get("alt", ""), request.form.get("neu", "")
+        if not check_password_hash(bisher, alt):
+            flash("Das bisherige Passwort ist falsch.", "fehler")
+        elif len(neu) < 8 or neu != request.form.get("neu2"):
+            flash("Das neue Passwort muss mindestens 8 Zeichen haben und zweimal gleich eingegeben werden.", "fehler")
+        elif neu == alt:
+            flash("Das neue Passwort muss sich vom bisherigen unterscheiden.", "fehler")
+        else:
+            with dbm.Transaktion(con):
+                if b:
+                    con.execute("UPDATE benutzer SET passwort_hash=? WHERE id=?", (generate_password_hash(neu), bid))
+                    passwortregel.merken(con, bid)
+                else:
+                    dbm.einstellungen_speichern({"passwort_hash": generate_password_hash(neu)}, con)
+                    passwortregel.merken(con)
+                dbm.protokollieren("passwort_erneuert", "system", None, {"benutzer": session.get("benutzer")}, con=con)
+            if b:
+                session["pw_stand"] = bn.stand(bn.laden(con, bid))  # Sitzung bleibt gültig
+            flash("Passwort geändert.", "ok")
+            return redirect(weiter)
+    return render_template("passwort_erneuern.html", rest=rest, abgelaufen=rest is not None and rest <= 0,
+                           tage=passwortregel.tage(con), weiter=weiter)
+
+
+@bp.route("/einstellungen/passwortregel", methods=["POST"])
+def passwortregel_speichern():
+    con = dbm.get_db()
+    try:
+        tage = int(request.form.get("tage") or 0)
+    except ValueError:
+        raise EingabeFehler("Bitte eine ganze Zahl von Tagen eingeben (0 = aus).")
+    if tage < 0 or tage > 3650:
+        raise EingabeFehler("Bitte 0 (aus) bis 3650 Tage eingeben.")
+    with dbm.Transaktion(con):
+        werte = {"passwort_ablauf_tage": tage}
+        if tage and not passwortregel.tage(con):
+            werte["passwort_regel_seit"] = heute()  # Frist zählt ab heute, wo noch kein Änderungsdatum bekannt ist
+        dbm.einstellungen_speichern(werte, con)
+        dbm.protokollieren("passwortregel_geaendert", "system", None, {"tage": tage}, con=con)
+    flash(f"Passwort-Richtlinie gespeichert: Passwörter gelten {tage} Tage." if tage
+          else "Passwort-Richtlinie ausgeschaltet.", "ok")
+    return redirect(url_for("main.einstellungen", bereich="sicherheit") + "#passwortregel")
 
 
 @bp.route("/benutzer/neu", methods=["POST"])

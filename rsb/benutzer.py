@@ -79,6 +79,8 @@ def anlegen(con, name, anzeigename, rolle, pw, pw2):
     cur = con.execute("INSERT INTO benutzer (name, anzeigename, rolle, passwort_hash, aktiv, angelegt_am) "
                       "VALUES (?,?,?,?,1,?)", (name, (anzeigename or "").strip() or name, rolle,
                                                generate_password_hash(pw), dbm.jetzt_berlin()))
+    from . import passwortregel
+    passwortregel.merken(con, cur.lastrowid, erzwingen=True)
     dbm.protokollieren("benutzer_angelegt", "benutzer", cur.lastrowid, {"name": name, "rolle": rolle}, con=con)
     return cur.lastrowid
 
@@ -101,6 +103,8 @@ def passwort_setzen(con, bid, pw, pw2):
         raise EingabeFehler("Benutzer nicht gefunden.")
     _passwort_pruefen(pw, pw2)
     con.execute("UPDATE benutzer SET passwort_hash=? WHERE id=?", (generate_password_hash(pw), bid))
+    from . import passwortregel
+    passwortregel.merken(con, bid, erzwingen=True)
     dbm.protokollieren("benutzer_passwort", "benutzer", bid, {"name": b["name"]}, con=con)
 
 

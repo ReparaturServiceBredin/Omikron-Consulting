@@ -13,6 +13,7 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 
 | Version | Datum | Schwerpunkt |
 |---|---|---|
+| 1.5.0 | 09.12.2026 | Passwort-Richtlinie: Passwörter laufen nach X Tagen ab |
 | 1.4.4 | 09.12.2026 | Server: richtige Programmseite, erneutes Einrichten aktualisiert zuverlässig |
 | 1.4.3 | 09.12.2026 | Server: vergessenes Passwort zurücksetzen |
 | 1.4.2 | 02.12.2026 | Mac-App wieder in der Veröffentlichung |
@@ -27,6 +28,17 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 | 1.0.0 | 04.11.2026 | Erste eigene Version für Omikron Consulting |
 
 ---
+
+## 1.5.0 – 09.12.2026
+### Neu
+- **Passwort-Richtlinie** (*Einstellungen → Anmeldung & Benutzer*): Passwörter gelten eine einstellbare Zahl von
+  Tagen (z. B. 42 = 6 Wochen). Danach muss bei der nächsten Anmeldung ein neues Passwort festgelegt werden – das
+  bisherige darf nicht wiederverwendet werden. Mit jeder Änderung beginnt die Frist von vorn. 7 Tage vorher erscheint
+  ein Hinweis mit Link „jetzt ändern“.
+- Gilt für den Inhaber und alle weiteren Benutzer. Auf dem Server gilt die Regel für alle Geräte (Windows-App,
+  Mac-App, Browser), da dort angemeldet wird.
+- Vom Inhaber gesetzte Passwörter weiterer Benutzer und mit `buchhaltung-passwort` zurückgesetzte Passwörter müssen
+  bei der ersten Anmeldung geändert werden (bei eingeschalteter Richtlinie).
 
 ## 1.4.4 – 09.12.2026
 ### Fehlerbehebung
