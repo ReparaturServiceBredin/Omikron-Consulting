@@ -105,3 +105,33 @@ def test_zuruecksetzen_erzwingt_aenderung(app, con):
     neu = passwort.zuruecksetzen(app)
     c, _ = anmelden(app, "", neu)
     assert "/passwort-erneuern" in c.get("/kunden").headers["Location"]
+
+
+def test_anmeldungen_und_app_verbindungen_protokolliert(app, con, monkeypatch):
+    from rsb import views
+    views._app_gemeldet.clear()
+    c, _ = anmelden(app, "", "geheim123")
+    app.config["SERVER_MODUS"] = True
+    ua = {"User-Agent": "Buchhaltung-App/1.5.1 (Mac; MacBook-Kunde)"}
+    assert c.get("/version", headers=ua).status_code == 200
+    c.get("/version", headers=ua)  # innerhalb einer Stunde nur einmal
+    c.get("/version")              # Healthcheck ohne App-Kennung: kein Eintrag
+    app.config["SERVER_MODUS"] = False
+    zeilen = con.execute("SELECT aktion, details FROM protokoll WHERE aktion IN ('anmeldung', 'app_verbindung') "
+                         "ORDER BY id").fetchall()
+    assert [z["aktion"] for z in zeilen] == ["anmeldung", "app_verbindung"]
+    assert "App Mac (MacBook-Kunde)" in zeilen[1]["details"]
+    seite = c.get("/einstellungen/sicherheit").get_data(as_text=True)
+    assert "App verbunden/gestartet" in seite and "App Mac (MacBook-Kunde)" in seite
+
+
+def test_geraet_aus_kennung():
+    from rsb.views import geraet_aus_kennung
+    assert geraet_aus_kennung("Mozilla/5.0 (Windows NT 10.0; Win64) Chrome/120 Safari/537 Edg/120") == "Windows · Edge"
+    assert geraet_aus_kennung("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Version/17 Safari/604") == "iPhone · Safari"
+    assert geraet_aus_kennung("Buchhaltung-App/1.5.1 (Windows; BUERO-PC)") == "App Windows (BUERO-PC)"
+
+
+def test_app_kennung():
+    from rsb import fernzugriff
+    assert fernzugriff.app_kennung().startswith("Buchhaltung-App/")

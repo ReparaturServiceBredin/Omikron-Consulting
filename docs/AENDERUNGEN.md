@@ -13,6 +13,7 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 
 | Version | Datum | Schwerpunkt |
 |---|---|---|
+| 1.5.1 | 09.12.2026 | Anmeldungen und App-Verbindungen im Protokoll |
 | 1.5.0 | 09.12.2026 | Passwort-Richtlinie: Passwörter laufen nach X Tagen ab |
 | 1.4.4 | 09.12.2026 | Server: richtige Programmseite, erneutes Einrichten aktualisiert zuverlässig |
 | 1.4.3 | 09.12.2026 | Server: vergessenes Passwort zurücksetzen |
@@ -28,6 +29,13 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 | 1.0.0 | 04.11.2026 | Erste eigene Version für Omikron Consulting |
 
 ---
+
+## 1.5.1 – 09.12.2026
+### Neu
+- **Erfolgreiche Anmeldungen** stehen jetzt im Protokoll – mit Gerät und Browser (z. B. „Windows · Edge“, „iPhone · Safari“).
+- **App-Verbindungen:** Mit dem Server verbundene Windows- und Mac-Apps melden sich beim Start kurz beim Server
+  (höchstens einmal pro Stunde ein Protokolleintrag, mit Rechnername).
+- *Einstellungen → Anmeldung & Benutzer → Letzte Anmeldungen & App-Verbindungen*: die letzten 20 Einträge auf einen Blick.
 
 ## 1.5.0 – 09.12.2026
 ### Neu

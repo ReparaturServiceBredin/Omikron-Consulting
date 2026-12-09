@@ -64,10 +64,29 @@ def trennen(daten_dir):
     _pfad(daten_dir).unlink(missing_ok=True)
 
 
+def app_kennung():
+    """User-Agent der Apps – der Server protokolliert damit, welches Gerät sich verbunden hat."""
+    import platform
+    import sys
+
+    from . import VERSION_NUMMER
+    system = "Mac" if sys.platform == "darwin" else ("Windows" if sys.platform.startswith("win") else "Linux")
+    rechner = (platform.node() or "").split(".")[0][:40]
+    return f"Buchhaltung-App/{VERSION_NUMMER} ({system}; {rechner})"
+
+
+def melden(url):
+    """Beim Start der App: dem Server kurz Bescheid geben (für das Protokoll). Fehler sind egal."""
+    try:
+        testen(url)
+    except Exception:
+        pass
+
+
 def testen(url):
     """Fragt <url>/version ab. Gibt die Versionsnummer des Servers zurück oder wirft VerbindungsFehler."""
     url = normalisieren(url)
-    anfrage = urllib.request.Request(url + "/version", headers={"User-Agent": "Buchhaltung-App"})
+    anfrage = urllib.request.Request(url + "/version", headers={"User-Agent": app_kennung()})
     try:
         with urllib.request.urlopen(anfrage, timeout=TIMEOUT, context=ssl_kontext()) as antwort:
             daten = json.loads(antwort.read(65536).decode("utf-8"))

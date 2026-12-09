@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import re
+import time
 from datetime import date
 from pathlib import Path
 
@@ -111,6 +112,10 @@ def login():
             session.clear()
             session.update(angemeldet=True, **daten)
             session.permanent = True
+            with dbm.Transaktion(con):
+                dbm.protokollieren("anmeldung", "system", None,
+                                   {"geraet": geraet_aus_kennung(request.headers.get("User-Agent")),
+                                    "adresse": adresse}, con=con)
             weiter = request.args.get("weiter") or ""
             return redirect(weiter if weiter.startswith("/") and not weiter.startswith("//") else url_for("main.start"))
         bn.fehlversuch(adresse)
@@ -1960,7 +1965,17 @@ def _einstellungs_werte(bereich):
     extra = {}
     if bereich == "sicherheit":
         from . import benutzer as bn
-        extra = dict(benutzer_liste=bn.alle(dbm.get_db()), rollen=bn.ROLLEN)
+        zugriffe = []
+        for z in dbm.get_db().execute(
+                "SELECT zeitpunkt, benutzer, aktion, details FROM protokoll WHERE aktion IN "
+                "('anmeldung', 'anmeldung_fehlgeschlagen', 'app_verbindung') ORDER BY id DESC LIMIT 20"):
+            try:
+                d = json.loads(z["details"] or "{}")
+            except ValueError:
+                d = {}
+            zugriffe.append({"zeitpunkt": z["zeitpunkt"], "aktion": z["aktion"], "geraet": d.get("geraet", ""),
+                             "benutzer": d.get("benutzer") or z["benutzer"] or ""})
+        extra = dict(benutzer_liste=bn.alle(dbm.get_db()), rollen=bn.ROLLEN, zugriffe=zugriffe)
     if bereich == "server":
         from . import fernzugriff
         extra = dict(server_url=fernzugriff.laden(daten_dir()))
@@ -4089,9 +4104,39 @@ def leihe_email(lid):
 from . import update as upd  # noqa: E402
 
 
+_app_gemeldet = {}  # (Adresse, Gerät) -> Zeitpunkt der letzten Protokollierung
+
+
+def geraet_aus_kennung(ua):
+    """Kurzbeschreibung des Geräts aus dem User-Agent, z. B. „Windows · Edge“ oder „App Mac (MacBook)“."""
+    ua = ua or ""
+    if ua.startswith("Buchhaltung-App"):
+        innen = ua[ua.find("(") + 1:ua.rfind(")")] if "(" in ua else ""
+        teile = [t.strip() for t in innen.split(";") if t.strip()]
+        return "App " + (teile[0] if teile else "") + (f" ({teile[1]})" if len(teile) > 1 else "")
+    system = next((n for k, n in (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"),
+                                  ("Windows", "Windows"), ("Macintosh", "Mac"), ("Linux", "Linux")) if k in ua), "?")
+    browser = next((n for k, n in (("Edg/", "Edge"), ("Chrome/", "Chrome"), ("Firefox/", "Firefox"),
+                                   ("Safari/", "Safari")) if k in ua), "Browser")
+    return f"{system} · {browser}"
+
+
 @bp.route("/version")
 def version_info():
     from . import VERSION_NUMMER
+    ua = request.headers.get("User-Agent", "")
+    if current_app.config.get("SERVER_MODUS") and ua.startswith("Buchhaltung-App"):
+        # App hat sich verbunden bzw. wurde gestartet – höchstens einmal pro Stunde je Gerät ins Protokoll
+        schluessel = (request.remote_addr, ua)
+        if time.monotonic() - _app_gemeldet.get(schluessel, -1e9) > 3600:
+            _app_gemeldet[schluessel] = time.monotonic()
+            try:
+                con = dbm.get_db()
+                with dbm.Transaktion(con):
+                    dbm.protokollieren("app_verbindung", "system", None,
+                                       {"geraet": geraet_aus_kennung(ua), "adresse": request.remote_addr}, con=con)
+            except Exception as e:  # Healthcheck darf nie scheitern
+                print(f"Hinweis: App-Verbindung nicht protokolliert ({e})")
     return jsonify(version=VERSION_NUMMER, gestartet=current_app.config.get("GESTARTET"))
 
 

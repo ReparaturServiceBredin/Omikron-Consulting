@@ -508,6 +508,16 @@
     <div class="s4"><label>Neues Passwort wiederholen</label><input type="password" name="neu2" required minlength="8"></div>
   </div><br><button name="aktion" value="aendern">Passwort ändern</button>
 </form>
+<div class="karte" id="zugriffe">
+  <h2>Letzte Anmeldungen &amp; App-Verbindungen</h2>
+  <p class="klein">Wer sich wann von welchem Gerät angemeldet hat und wann eine Windows- oder Mac-App sich mit dem
+    Programm verbunden bzw. gestartet hat. Vollständig unter <a href="{{ url_for('main.protokoll') }}">Protokoll</a>.</p>
+  {% if zugriffe %}<div style="overflow-x:auto"><table class="liste"><thead><tr><th>Zeitpunkt</th><th>Ereignis</th><th>Benutzer</th><th>Gerät</th></tr></thead><tbody>
+  {% for z in zugriffe %}<tr><td>{{ z.zeitpunkt|zeit }}</td>
+    <td>{{ {'anmeldung': 'Anmeldung', 'anmeldung_fehlgeschlagen': 'Falsches Passwort', 'app_verbindung': 'App verbunden/gestartet'}[z.aktion] }}</td>
+    <td>{{ z.benutzer if z.aktion != 'app_verbindung' else '–' }}</td><td>{{ z.geraet or '–' }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="klein">Noch keine Einträge.</p>{% endif %}
+</div>
 {% if not entra_modus %}
 <form method="post" action="{{ url_for('main.passwortregel_speichern') }}" class="karte" id="passwortregel">{{ csrf() }}
   <h2>Passwort-Richtlinie</h2>

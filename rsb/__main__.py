@@ -333,6 +333,8 @@ def main():
     daten_ordner = os.environ["RSB_DATEN"]
     fern_ziel = (lambda: None) if server else (lambda: fernzugriff.laden(daten_ordner))
     fern = fern_ziel()
+    if fern:
+        threading.Thread(target=fernzugriff.melden, args=(fern,), daemon=True).start()
 
     if server and port_belegt(host, port):
         log.error(f"Port {port} ist bereits belegt – läuft das Programm schon? Abbruch.")
