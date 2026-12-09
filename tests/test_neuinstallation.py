@@ -217,3 +217,19 @@ def test_mac_hinweis_in_den_einstellungen(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "platform", "darwin")
     seite = app.test_client().get("/einstellungen/programm").get_data(as_text=True)
     assert "Mac-Version:" in seite and "/releases/latest" in seite and "Jetzt aktualisieren" not in seite
+
+
+def test_programmseite_auf_dem_server(tmp_path, monkeypatch):
+    """Server: kein Hinweis auf start.bat/EXE, keine Fenster-/Update-Schalter, dafür Hinweis auf nächtliche Updates."""
+    monkeypatch.setenv("RSB_MODUS", "server")
+    app = create_app(tmp_path / "Daten", testing=True)
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s.update(angemeldet=True, benutzer="inhaber", rolle="inhaber", csrf="t")
+    con = dbm.verbinden(app.config["DB_PFAD"])
+    with dbm.Transaktion(con):
+        dbm.einstellungen_speichern({"passwort_hash": "x", "login_aktiv": True}, con)
+    con.close()
+    seite = c.get("/einstellungen/programm").get_data(as_text=True)
+    assert "läuft auf dem Server" in seite and "buchhaltung-update" in seite
+    assert "start.bat" not in seite and "Programmfenster" not in seite and "beim Programmstart automatisch" not in seite

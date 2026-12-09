@@ -13,6 +13,7 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 
 | Version | Datum | Schwerpunkt |
 |---|---|---|
+| 1.4.4 | 09.12.2026 | Server: richtige Programmseite, erneutes Einrichten aktualisiert zuverlässig |
 | 1.4.3 | 09.12.2026 | Server: vergessenes Passwort zurücksetzen |
 | 1.4.2 | 02.12.2026 | Mac-App wieder in der Veröffentlichung |
 | 1.4.1 | 02.12.2026 | Update-Prüfung auch bei gesperrter GitHub-Schnittstelle |
@@ -26,6 +27,14 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 | 1.0.0 | 04.11.2026 | Erste eigene Version für Omikron Consulting |
 
 ---
+
+## 1.4.4 – 09.12.2026
+### Fehlerbehebung
+- **Server:** Unter *Einstellungen → Programm & Updates* stand fälschlich ein Hinweis auf `start.bat` sowie Schalter
+  für Programmfenster und EXE-Updates. Jetzt: Hinweis auf die nächtlichen Updates des Servers.
+- **Server-Einrichtungsskript:** Beim erneuten Ausführen wurde die neueste Versionsnummer notiert, ohne die Version
+  zu installieren – das automatische Update hielt den Server dadurch für aktuell. Jetzt bringt ein erneutes
+  Ausführen den Server tatsächlich auf die neueste Version.
 
 ## 1.4.3 – 09.12.2026
 ### Neu

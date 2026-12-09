@@ -74,11 +74,16 @@ titel "2/5 Programm holen"
 VERSION=$(curl -fsS "https://api.github.com/repos/$REPO/releases/latest" \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')
 if [ -d "$ZIEL/.git" ]; then
-  echo "Programm ist schon vorhanden – Daten bleiben unverändert."
+  # Versionsnummer nur aus dem tatsächlich ausgecheckten Stand – sonst hielte buchhaltung-update den Server
+  # fälschlich für aktuell. Aktualisiert wird unten über buchhaltung-update.
+  git -C "$ZIEL" describe --tags --exact-match > "$ZIEL/.installierte_version" 2>/dev/null \
+    || echo "unbekannt" > "$ZIEL/.installierte_version"
+  echo "Programm ist schon vorhanden ($(cat "$ZIEL/.installierte_version")) – Daten bleiben unverändert."
+  WIEDERHOLUNG=1
 else
   git clone -q --depth 1 --branch "$VERSION" "https://github.com/$REPO.git" "$ZIEL"
+  echo "$VERSION" > "$ZIEL/.installierte_version"
 fi
-echo "$VERSION" > "$ZIEL/.installierte_version"
 mkdir -p "$ZIEL/daten" "$SICHERUNGEN"
 chown 1000:1000 "$ZIEL/daten"            # im Container läuft das Programm als Benutzer 1000
 chmod 700 "$SICHERUNGEN"
@@ -195,6 +200,10 @@ chmod 755 /usr/local/bin/buchhaltung-passwort
 systemctl daemon-reload
 systemctl enable --now buchhaltung-update.timer >/dev/null 2>&1
 gruen "Täglich gegen 3:30 Uhr: neue Version holen (vorher Sicherung in $SICHERUNGEN)."
+if [ -n "${WIEDERHOLUNG:-}" ]; then
+  echo "Programm auf die neueste Version bringen …"
+  /usr/local/bin/buchhaltung-update || gelb "Update fehlgeschlagen – die bisherige Version läuft weiter."
+fi
 
 # ------------------------------------------------------------------------------------------ Ergebnis
 titel "Fertig"

@@ -443,20 +443,24 @@
 {% elif bereich == 'programm' %}
 <div class="karte">
   <h2>Version {{ version }}</h2>
-  {% if ist_mac and not auto_update %}
+  {% if server_modus %}
+    <div class="meldung info"><b>Dieses Programm läuft auf dem Server.</b> Neue Versionen spielt der Server jede Nacht
+      automatisch ein – vorher wird gesichert, bei Problemen bleibt die bisherige Version. Sofort aktualisieren: per SSH
+      auf dem Server <code>buchhaltung-update</code>. Auf den Geräten ist nichts zu tun.</div>
+  {% elif ist_mac and not auto_update %}
     <div class="meldung info"><b>Mac-Version:</b> Neue Versionen erkennt das Programm selbst, kann sie hier aber nicht
       installieren (kein Schreibrecht im Ordner der App). Zum Aktualisieren die neue Version herunterladen{% if download_seite %}
       (<a href="{{ download_seite }}" target="_blank" rel="noopener">Download-Seite</a>){% endif %}, das Programm
       beenden (Symbol in der Menüleiste → Beenden) und die App im Ordner „Programme“ ersetzen. Ihre Daten bleiben erhalten.</div>
   {% elif not ist_exe and not ist_mac %}
-    <div class="meldung info">Sie nutzen die Installation per <code>start.bat</code>. Automatische Updates gibt es nur in der
+    <div class="meldung info">Sie nutzen die Installation per <code>start.bat</code> bzw. direkt aus dem Quellcode. Automatische Updates gibt es nur in der
       EXE-Version (<b>{{ exe_name }}</b>, siehe Anleitung). Die EXE benutzt denselben festen Datenordner – Ihre
       Daten sind dort sofort da.</div>
   {% endif %}
   {% if update_da %}
     <div class="meldung warnung"><b>Neue Version {{ update_da }} verfügbar.</b>
       {% if einst.update_hinweise %}<pre class="klein" style="white-space:pre-wrap;margin:8px 0 0">{{ einst.update_hinweise }}</pre>{% endif %}</div>
-    {% if auto_update %}<form method="post" action="{{ url_for('main.update_installieren') }}" onsubmit="return confirm('Jetzt aktualisieren? Vorher wird automatisch ein Backup erstellt. Das Programm startet danach neu (ca. 30 Sekunden).')">{{ csrf() }}<button>Jetzt aktualisieren</button></form>{% endif %}
+    {% if auto_update and not server_modus %}<form method="post" action="{{ url_for('main.update_installieren') }}" onsubmit="return confirm('Jetzt aktualisieren? Vorher wird automatisch ein Backup erstellt. Das Programm startet danach neu (ca. 30 Sekunden).')">{{ csrf() }}<button>Jetzt aktualisieren</button></form>{% endif %}
   {% else %}
     <p>Sie verwenden die aktuelle Version.</p>
   {% endif %}
@@ -466,6 +470,7 @@
     <a class="knopf zweit" href="{{ url_for('main.versionen') }}">Versionsprotokoll anzeigen</a>
   </div>
 </div>
+{% if not server_modus %}
 <form method="post" class="karte">{{ csrf() }}
   <h2>Programmfenster</h2>
   <div class="felder">
@@ -480,6 +485,7 @@
   <p class="klein">Das Programm fragt beim Start und alle 6 Stunden bei GitHub nach, ob es eine neue Version gibt. Es werden dabei keine Daten von Ihnen übertragen. Die heruntergeladene Datei wird mit einer Prüfsumme kontrolliert.</p>
   <button>Speichern</button>
 </form>
+{% endif %}
 
 {% elif bereich == 'sicherheit' %}
 {% if not einst.login_aktiv and not server_modus %}
