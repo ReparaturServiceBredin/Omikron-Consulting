@@ -157,13 +157,19 @@ ls -1t "$SICHERUNGEN"/vor_update_*.tar.gz | tail -n +11 | xargs -r rm -f     # d
 git fetch -q --depth 1 origin "refs/tags/$NEU:refs/tags/$NEU"
 git checkout -q -f "$NEU"
 docker compose up -d --build --quiet-pull
+ANTWORT=""
 for _ in $(seq 1 60); do
-  if curl -fsS --max-time 3 http://127.0.0.1:5000/version | grep -q "\"${NEU#v}\""; then
-    echo "$NEU" > .installierte_version; docker image prune -f >/dev/null; echo "Update auf $NEU fertig."; exit 0
-  fi
   sleep 3
+  ANTWORT=$(curl -sS --max-time 5 http://127.0.0.1:5000/version 2>&1 || true)
+  case "$ANTWORT" in
+    *"\"${NEU#v}\""*)
+      echo "$NEU" > .installierte_version; docker image prune -f >/dev/null; echo "Update auf $NEU fertig."; exit 0 ;;
+  esac
 done
 echo "FEHLER: $NEU startet nicht – zurück zu $ALT."
+echo "Letzte Antwort: ${ANTWORT:0:300}"
+docker compose ps || true
+docker compose logs --tail 40 || true
 git checkout -q -f "$ALT"
 docker compose up -d --build --quiet-pull
 exit 1
