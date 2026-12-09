@@ -13,6 +13,7 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 
 | Version | Datum | Schwerpunkt |
 |---|---|---|
+| 1.4.3 | 09.12.2026 | Server: vergessenes Passwort zurücksetzen |
 | 1.4.2 | 02.12.2026 | Mac-App wieder in der Veröffentlichung |
 | 1.4.1 | 02.12.2026 | Update-Prüfung auch bei gesperrter GitHub-Schnittstelle |
 | 1.4.0 | 02.12.2026 | Mac-App aktualisiert sich automatisch |
@@ -25,6 +26,11 @@ Alle Versionen mit Neuerungen, Änderungen und Fehlerbehebungen. Die neueste Ver
 | 1.0.0 | 04.11.2026 | Erste eigene Version für Omikron Consulting |
 
 ---
+
+## 1.4.3 – 09.12.2026
+### Neu
+- **Vergessenes Passwort auf dem Server zurücksetzen:** per SSH `buchhaltung-passwort` – zeigt ein neues Passwort
+  an, die Daten bleiben unverändert, der Vorgang steht im Änderungsprotokoll.
 
 ## 1.4.2 – 02.12.2026
 ### Technik

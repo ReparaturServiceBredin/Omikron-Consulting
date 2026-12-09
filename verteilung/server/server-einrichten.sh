@@ -186,6 +186,12 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOF
+cat > /usr/local/bin/buchhaltung-passwort <<'SKRIPT'
+#!/usr/bin/env bash
+# Vergessenes Passwort zurücksetzen: erzeugt ein neues und zeigt es an (Daten bleiben unverändert).
+exec docker compose -f /opt/buchhaltung/docker-compose.yml exec -T rsb python -m rsb.passwort
+SKRIPT
+chmod 755 /usr/local/bin/buchhaltung-passwort
 systemctl daemon-reload
 systemctl enable --now buchhaltung-update.timer >/dev/null 2>&1
 gruen "Täglich gegen 3:30 Uhr: neue Version holen (vorher Sicherung in $SICHERUNGEN)."
@@ -211,7 +217,8 @@ cat <<EOF
                    Bisherige Daten: dort „Sicherung dieses Geräts herunterladen“ und auf dem Server unter
                    Einstellungen → Backup → „Sicherung hochladen“ → „Wiederherstellen“.
 
-  Nützlich:        Update sofort:   buchhaltung-update
+  Nützlich:        Passwort vergessen:  buchhaltung-passwort   (zeigt ein neues Passwort an)
+                   Update sofort:   buchhaltung-update
                    Protokoll:       docker compose -f $ZIEL/docker-compose.yml logs --tail 50
                    Neustart:        docker compose -f $ZIEL/docker-compose.yml restart
                    Daten:           $ZIEL/daten   (tägliche Sicherungen in $ZIEL/daten/backups)

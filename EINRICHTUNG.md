@@ -59,6 +59,10 @@ Rechenzentrum Deutschland). Alle Geräte – Windows, Mac, Browser – arbeiten 
 4. Beim Kunden: App öffnen → *Einstellungen → Server-Verbindung* → Link einfügen → **Verbinden**.
    Bisherige Daten einmalig übertragen (Anleitung „Server-Verbindung.pdf“).
 
+**Passwort vergessen?** Per SSH auf dem Server `buchhaltung-passwort` eingeben – es erscheint ein neues Passwort
+(Daten bleiben unverändert). Dem Kunden sicher mitteilen, er ändert es danach unter *Einstellungen → Anmeldung &
+Benutzer*. Weitere Benutzer setzt der Kunde als Inhaber selbst zurück.
+
 **Ab dann:** Neue Versionen (Versionsnummer erhöhen, pushen) holt sich der Server nachts selbst. Die Windows-EXE
 aktualisiert sich ebenfalls selbst; die Mac-App einmal von Hand (sie zeigt einen Hinweis).
 

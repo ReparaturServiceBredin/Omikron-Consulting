@@ -37,6 +37,11 @@ jobs:
           sudo ufw status | grep -q "Status: active"
           systemctl is-enabled buchhaltung-update.timer
           sudo /usr/local/bin/buchhaltung-update
+          # Passwort zurücksetzen funktioniert erst mit einer veröffentlichten Version, die rsb/passwort.py enthält
+          if sudo docker compose -f /opt/buchhaltung/docker-compose.yml exec -T rsb test -f /app/rsb/passwort.py; then
+            sudo buchhaltung-passwort | tee pw.txt; NEU=$(grep -A2 "Neues Passwort" pw.txt | tail -1 | tr -d ' ')
+            test "$(curl -sk -c k2.txt -b k2.txt -o /dev/null -w '%{http_code}' --data-urlencode "passwort=$NEU" https://localhost/login)" = "302"
+          fi
           # erneutes Ausführen ist gefahrlos und setzt kein neues Passwort
           printf 'localhost\nj\n\n' | sudo bash verteilung/server/server-einrichten.sh | grep -q "Passwort:               unverändert"
           echo "Server-Skript in Ordnung"
