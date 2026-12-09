@@ -142,7 +142,9 @@ for zeile in sys.stdin:
     except ValueError:
         continue
     uri = a.get("uri", "")
-    if uri.startswith("/static/"):
+    # Nebenaufrufe ausblenden: Dateien (Logo, Symbole), Hintergrundabfragen und „nicht geändert“ (304)
+    if z.get("status") == 304 or uri.startswith(("/static/", "/einstellungen/logo.png", "/einstellungen/suche.json",
+                                                 "/favicon")):
         continue
     ua = (a.get("headers", {}).get("User-Agent") or [""])[0]
     if ua.startswith("Buchhaltung-App"):
