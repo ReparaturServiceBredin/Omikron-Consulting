@@ -42,6 +42,11 @@ jobs:
             sudo buchhaltung-passwort | tee pw.txt; NEU=$(grep -A2 "Neues Passwort" pw.txt | tail -1 | tr -d ' ')
             test "$(curl -sk -c k2.txt -b k2.txt -o /dev/null -w '%{http_code}' --data-urlencode "passwort=$NEU" https://localhost/login)" = "302"
           fi
+          # Zugriffsprotokoll: Aufruf über HTTPS erscheint in buchhaltung-zugriffe
+          curl -sk -o /dev/null https://localhost/login
+          sleep 2
+          sudo buchhaltung-zugriffe 50 | tee zugriffe.txt
+          grep -q "/login" zugriffe.txt
           # Älteren Stand simulieren (mit falscher Versionsmarke wie im Fehlerfall) – erneutes Ausführen muss auf die
           # neueste Version bringen, ohne das Passwort zu ändern
           NEUESTE=$(cat /opt/buchhaltung/.installierte_version)

@@ -122,8 +122,46 @@ gruen "Programm läuft."
 titel "4/5 HTTPS einrichten"
 {
   if [ -n "$EMAIL" ]; then printf '{\n\temail %s\n}\n\n' "$EMAIL"; fi
-  printf '%s {\n\tencode gzip\n\treverse_proxy 127.0.0.1:5000\n}\n' "$ADRESSE"
+  printf '%s {\n\tencode gzip\n\treverse_proxy 127.0.0.1:5000\n' "$ADRESSE"
+  # Zugriffsprotokoll (für buchhaltung-zugriffe): höchstens 14 Tage bzw. 5 × 10 MB, danach automatisch gelöscht
+  printf '\tlog {\n\t\toutput file /var/log/caddy/zugriffe.log {\n\t\t\troll_size 10MiB\n\t\t\troll_keep 5\n'
+  printf '\t\t\troll_keep_for 336h\n\t\t}\n\t}\n}\n'
 } > /etc/caddy/Caddyfile
+mkdir -p /var/log/caddy && chown caddy:caddy /var/log/caddy 2>/dev/null || true
+cat > /usr/local/bin/buchhaltung-zugriffe <<'SKRIPT'
+#!/usr/bin/env bash
+# Zeigt die letzten Zugriffe auf die Buchhaltung (Zeit, IP-Adresse, Gerät, Seite, Status).
+# Aufruf: buchhaltung-zugriffe [Anzahl, Standard 40]   ·   live mitlesen: buchhaltung-zugriffe live
+LOG=/var/log/caddy/zugriffe.log
+[ -f "$LOG" ] || { echo "Noch keine Zugriffe protokolliert."; exit 0; }
+FILTER='
+import json, sys, datetime
+for zeile in sys.stdin:
+    try:
+        z = json.loads(zeile); a = z.get("request", {})
+    except ValueError:
+        continue
+    uri = a.get("uri", "")
+    if uri.startswith("/static/"):
+        continue
+    ua = (a.get("headers", {}).get("User-Agent") or [""])[0]
+    if ua.startswith("Buchhaltung-App"):
+        geraet = "App " + ua[ua.find("(") + 1:ua.rfind(")")]
+    else:
+        system = next((n for k, n in (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"), ("Windows", "Windows"),
+                                     ("Macintosh", "Mac"), ("curl", "curl"), ("Linux", "Linux")) if k in ua), "?")
+        geraet = system
+    zeit = datetime.datetime.fromtimestamp(z.get("ts", 0)).strftime("%d.%m. %H:%M:%S")
+    ip, status, methode = a.get("remote_ip", "?"), z.get("status", ""), a.get("method", "")
+    print(f"{zeit}  {ip:<15}  {geraet[:28]:<28}  {status}  {methode} {uri[:60]}", flush=True)
+'
+if [ "${1:-}" = "live" ]; then
+  echo "Live-Zugriffe (Beenden mit Strg + C):"; tail -n 0 -F "$LOG" | python3 -c "$FILTER"
+else
+  tail -n "${1:-40}" "$LOG" | python3 -c "$FILTER"
+fi
+SKRIPT
+chmod 755 /usr/local/bin/buchhaltung-zugriffe
 systemctl enable caddy >/dev/null 2>&1
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
 printf 'Warte auf das Zertifikat '
@@ -238,6 +276,7 @@ cat <<EOF
   Nützlich:        Passwort vergessen:  buchhaltung-passwort   (zeigt ein neues Passwort an)
                    Update sofort:   buchhaltung-update
                    Protokoll:       docker compose -f $ZIEL/docker-compose.yml logs --tail 50
+                   Zugriffe:        buchhaltung-zugriffe   (live: buchhaltung-zugriffe live)
                    Neustart:        docker compose -f $ZIEL/docker-compose.yml restart
                    Daten:           $ZIEL/daten   (tägliche Sicherungen in $ZIEL/daten/backups)
 EOF
