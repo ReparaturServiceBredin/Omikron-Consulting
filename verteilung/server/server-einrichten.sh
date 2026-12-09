@@ -71,8 +71,10 @@ gruen "System aktuell, automatische Sicherheitsupdates an, Firewall: nur SSH, HT
 
 # ------------------------------------------------------------------------------------------ Programm
 titel "2/5 Programm holen"
-VERSION=$(curl -fsS "https://api.github.com/repos/$REPO/releases/latest" \
-  | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')
+# Neueste Version: über die Webseite (Weiterleitung auf …/releases/tag/vX.Y.Z) – ohne API-Abfragegrenze
+VERSION=$(curl -fsSI --max-time 20 "https://github.com/$REPO/releases/latest" \
+  | sed -n 's|^[Ll]ocation: .*/releases/tag/\([^[:space:]]*\).*|\1|p' | tr -d '\r')
+[ -n "$VERSION" ] || { rot "Neueste Version nicht ermittelbar (GitHub nicht erreichbar?) – bitte später erneut starten."; exit 1; }
 if [ -d "$ZIEL/.git" ]; then
   # Versionsnummer nur aus dem tatsächlich ausgecheckten Stand – sonst hielte buchhaltung-update den Server
   # fälschlich für aktuell. Aktualisiert wird unten über buchhaltung-update.
@@ -146,9 +148,10 @@ ZIEL=/opt/buchhaltung
 SICHERUNGEN=/opt/buchhaltung-sicherungen
 cd "$ZIEL"
 ALT=$(cat .installierte_version 2>/dev/null || echo "")
-NEU=$(curl -fsS --max-time 20 "https://api.github.com/repos/$REPO/releases/latest" \
-  | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')
-if [ -z "$NEU" ] || [ "$NEU" = "$ALT" ]; then echo "Aktuell ($ALT)."; exit 0; fi
+NEU=$(curl -fsSI --max-time 20 "https://github.com/$REPO/releases/latest" \
+  | sed -n 's|^[Ll]ocation: .*/releases/tag/\([^[:space:]]*\).*|\1|p' | tr -d '\r')
+if [ -z "$NEU" ]; then echo "Neueste Version nicht ermittelbar (GitHub nicht erreichbar?) – später erneut."; exit 1; fi
+if [ "$NEU" = "$ALT" ]; then echo "Aktuell ($ALT)."; exit 0; fi
 echo "Update $ALT → $NEU"
 STAND=$(date +%Y-%m-%d_%H%M%S)
 docker compose stop
