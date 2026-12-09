@@ -108,7 +108,7 @@ RSB_ERSTES_PASSWORT=$ERSTES_PASSWORT
 EOF
 chmod 600 "$ZIEL/.env"
 cd "$ZIEL"
-docker compose up -d --build --quiet-pull 2>&1 | tail -3
+docker compose up -d --build --force-recreate --quiet-pull 2>&1 | tail -3
 printf 'Warte auf den Start '
 for _ in $(seq 1 60); do curl -fsS --max-time 3 http://127.0.0.1:5000/version >/dev/null 2>&1 && break; printf '.'; sleep 3; done
 echo
@@ -159,7 +159,7 @@ tar -czf "$SICHERUNGEN/vor_update_${ALT}_${STAND}.tar.gz" --exclude=./daten/back
 ls -1t "$SICHERUNGEN"/vor_update_*.tar.gz | tail -n +11 | xargs -r rm -f     # die letzten 10 behalten
 git fetch -q --depth 1 origin "refs/tags/$NEU:refs/tags/$NEU"
 git checkout -q -f "$NEU"
-docker compose up -d --build --quiet-pull
+docker compose up -d --build --force-recreate --quiet-pull
 ANTWORT=""
 for _ in $(seq 1 60); do
   sleep 3
@@ -174,7 +174,7 @@ echo "Letzte Antwort: ${ANTWORT:0:300}"
 docker compose ps || true
 docker compose logs --tail 40 || true
 git checkout -q -f "$ALT"
-docker compose up -d --build --quiet-pull
+docker compose up -d --build --force-recreate --quiet-pull
 exit 1
 SKRIPT
 chmod 755 /usr/local/bin/buchhaltung-update

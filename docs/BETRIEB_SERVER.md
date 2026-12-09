@@ -44,7 +44,7 @@ git clone https://github.com/ReparaturServiceBredin/Omikron-Consulting.git buchh
 cd buchhaltung
 cp .env.example .env
 nano .env          # RSB_ERSTES_PASSWORT setzen (mindestens 8 Zeichen)
-docker compose up -d --build
+docker compose up -d --build --force-recreate
 docker compose logs -f     # beenden mit Strg+C
 ```
 
@@ -107,7 +107,7 @@ Caddy holt und erneuert das Zertifikat selbst. In der `.env` dann `RSB_HINTER_PR
 ```bash
 cd rsb
 git pull
-docker compose up -d --build
+docker compose up -d --build --force-recreate
 ```
 
 Beim Start ergänzt das Programm neue Datenbankfelder selbst und legt vorher automatisch eine Sicherung an.

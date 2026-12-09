@@ -48,7 +48,7 @@ jobs:
           sudo git -C /opt/buchhaltung fetch -q --depth 1 origin refs/tags/v1.4.2:refs/tags/v1.4.2
           sudo git -C /opt/buchhaltung checkout -q -f v1.4.2
           echo "$NEUESTE" | sudo tee /opt/buchhaltung/.installierte_version >/dev/null
-          (cd /opt/buchhaltung && sudo docker compose up -d --build --quiet-pull)
+          (cd /opt/buchhaltung && sudo docker compose up -d --build --force-recreate --quiet-pull)
           for i in $(seq 1 40); do curl -fsS http://127.0.0.1:5000/version | grep -q '"1.4.2"' && break; sleep 3; done
           printf 'localhost\nj\n\n' | sudo bash verteilung/server/server-einrichten.sh | tee zweiter.txt
           grep -q "Passwort:               unverändert" zweiter.txt
